@@ -1,0 +1,11 @@
+{
+  "name": "TutorLink - منصة ربط الأساتذة بالتلاميذ في الجزائر",
+  "short_name": "TutorLink",
+  "description": "منصة تعليمية متخصصة في ربط أساتذة الدروس الخصوصية بالتلاميذ وأوليائهم في الجزائر.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "lang": "ar",
+  "dir": "rtl"
+}

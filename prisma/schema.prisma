@@ -1,0 +1,481 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  NORMAL_USER
+  TEACHER
+  OWNER
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum PlanType {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PENDING
+  EXPIRED
+  SUSPENDED
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RequestType {
+  NEW_TEACHER
+  RENEWAL
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  LIMITED
+  UNAVAILABLE
+}
+
+enum TeachingMode {
+  IN_PERSON
+  ONLINE
+  BOTH
+}
+
+enum LessonType {
+  INDIVIDUAL
+  GROUP
+  BOTH
+}
+
+enum DayOfWeek {
+  SATURDAY
+  SUNDAY
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+}
+
+enum SlotBookingStatus {
+  OPEN
+  LIMITED
+  FULL
+}
+
+enum InquiryStatus {
+  NEW
+  READ
+  REPLIED
+  ARCHIVED
+}
+
+enum ReportStatus {
+  PENDING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id            String     @id @default(cuid())
+  name          String
+  email         String     @unique
+  passwordHash  String?
+  googleId      String?    @unique
+  avatarUrl     String?
+  role          UserRole   @default(NORMAL_USER)
+  status        UserStatus @default(ACTIVE)
+  canReview     Boolean    @default(true)
+  preferredLang String     @default("ar")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  teacherProfile     TeacherProfile?
+  teacherRequests    TeacherRequest[]
+  payments           Payment[]
+  inquiries          Inquiry[]
+  reviews            Review[]
+  reviewReports      ReviewReport[]
+  notifications      Notification[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Wilaya {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  nameAr    String
+  nameFr    String
+  nameEn    String
+  isActive  Boolean   @default(true)
+  communes  Commune[]
+  teachers  TeacherProfile[]
+  requests  TeacherRequest[]
+  inquiries Inquiry[]
+}
+
+model Commune {
+  id        String  @id @default(cuid())
+  wilayaId  String
+  wilaya    Wilaya  @relation(fields: [wilayaId], references: [id], onDelete: Cascade)
+  nameAr    String
+  nameFr    String
+  nameEn    String
+  isActive  Boolean @default(true)
+  teachers  TeacherProfile[]
+  requests  TeacherRequest[]
+  inquiries Inquiry[]
+
+  @@index([wilayaId])
+}
+
+model Subject {
+  id        String           @id @default(cuid())
+  slug      String           @unique
+  nameAr    String
+  nameFr    String
+  nameEn    String
+  icon      String           @default("BookOpen")
+  isActive  Boolean          @default(true)
+  sortOrder Int              @default(0)
+  teachers  TeacherSubject[]
+  schedules ScheduleSlot[]
+  inquiries Inquiry[]
+}
+
+model EducationLevel {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  nameAr      String
+  nameFr      String
+  nameEn      String
+  isActive    Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  schoolYears SchoolYear[]
+}
+
+model SchoolYear {
+  id               String              @id @default(cuid())
+  educationLevelId String
+  educationLevel   EducationLevel      @relation(fields: [educationLevelId], references: [id], onDelete: Cascade)
+  slug             String              @unique
+  nameAr           String
+  nameFr           String
+  nameEn           String
+  isActive         Boolean             @default(true)
+  sortOrder        Int                 @default(0)
+  teachers         TeacherSchoolYear[]
+  schedules        ScheduleSlot[]
+  inquiries        Inquiry[]
+
+  @@index([educationLevelId])
+}
+
+model TeacherProfile {
+  id                   String             @id @default(cuid())
+  userId               String             @unique
+  user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName             String
+  avatarUrl            String?
+  bio                  String             @default("")
+  yearsOfExperience    Int                @default(0)
+  phone                String             @default("")
+  contactEmail         String             @default("")
+  whatsapp             String             @default("")
+  facebookUrl          String             @default("")
+  teachingLocationDesc String             @default("")
+  approximateAddress   String             @default("")
+  mapUrl               String             @default("")
+  showPhonePublicly    Boolean            @default(true)
+  showExactLocation    Boolean            @default(false)
+  availabilityStatus   AvailabilityStatus @default(AVAILABLE)
+  teachingMode         TeachingMode       @default(IN_PERSON)
+  lessonTypes          LessonType         @default(BOTH)
+  wilayaId             String?
+  wilaya               Wilaya?            @relation(fields: [wilayaId], references: [id])
+  communeId            String?
+  commune              Commune?           @relation(fields: [communeId], references: [id])
+  isFeatured           Boolean            @default(false)
+  isSearchVisible      Boolean            @default(false)
+  profileViews         Int                @default(0)
+  averageRating        Float              @default(0)
+  totalReviews         Int                @default(0)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  subjects         TeacherSubject[]
+  schoolYears      TeacherSchoolYear[]
+  schedules        ScheduleSlot[]
+  subscriptions    Subscription[]
+  payments         Payment[]
+  inquiries        Inquiry[]
+  reviews          Review[]
+  suggestedTopics  SuggestedTopic[]
+
+  @@index([wilayaId, communeId])
+  @@index([isSearchVisible, isFeatured])
+}
+
+model TeacherSubject {
+  id        String         @id @default(cuid())
+  teacherId String
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, subjectId])
+}
+
+model TeacherSchoolYear {
+  id           String         @id @default(cuid())
+  teacherId    String
+  teacher      TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  schoolYearId String
+  schoolYear   SchoolYear    @relation(fields: [schoolYearId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, schoolYearId])
+}
+
+model ScheduleSlot {
+  id              String            @id @default(cuid())
+  teacherId       String
+  teacher         TeacherProfile    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  dayOfWeek       DayOfWeek
+  startTime       String
+  durationMinutes Int               @default(60)
+  subjectId       String
+  subject         Subject           @relation(fields: [subjectId], references: [id])
+  schoolYearId    String
+  schoolYear      SchoolYear        @relation(fields: [schoolYearId], references: [id])
+  bookingStatus   SlotBookingStatus @default(OPEN)
+  notes           String            @default("")
+  isActive        Boolean           @default(true)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([teacherId])
+}
+
+model TeacherRequest {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planType        PlanType
+  amount          Float
+  requestType     RequestType   @default(NEW_TEACHER)
+  fullName        String
+  phone           String
+  wilayaId        String?
+  wilaya          Wilaya?       @relation(fields: [wilayaId], references: [id])
+  communeId       String?
+  commune         Commune?      @relation(fields: [communeId], references: [id])
+  subjectsSummary String        @default("")
+  bio             String        @default("")
+  paymentMethod   String        @default("BaridiMob")
+  paymentProofUrl String?
+  paymentNote     String        @default("")
+  status          RequestStatus @default(PENDING)
+  ownerNote       String        @default("")
+  reviewedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  payment Payment?
+
+  @@index([status, createdAt])
+}
+
+model Subscription {
+  id        String             @id @default(cuid())
+  teacherId String
+  teacher   TeacherProfile     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  planType  PlanType
+  price     Float
+  startDate DateTime
+  endDate   DateTime
+  status    SubscriptionStatus @default(ACTIVE)
+  notes     String             @default("")
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  payments Payment[]
+
+  @@index([teacherId, status])
+  @@index([endDate, status])
+}
+
+model Payment {
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teacherId      String?
+  teacher        TeacherProfile? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  requestId      String?         @unique
+  request        TeacherRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  subscriptionId String?
+  subscription   Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  amount         Float
+  planType       PlanType
+  paymentMethod  String          @default("BaridiMob")
+  proofUrl       String?
+  referenceCode  String          @default("")
+  status         PaymentStatus   @default(PENDING)
+  paidAt         DateTime        @default(now())
+  verifiedAt     DateTime?
+  notes          String          @default("")
+  createdAt      DateTime        @default(now())
+
+  @@index([status, createdAt])
+}
+
+model Inquiry {
+  id                  String         @id @default(cuid())
+  teacherId           String
+  teacher             TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  studentId           String?
+  student             User?          @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  senderName          String
+  senderEmail         String         @default("")
+  senderPhone         String         @default("")
+  shareContactConsent Boolean        @default(true)
+  subjectId           String?
+  subject             Subject?       @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  schoolYearId        String?
+  schoolYear          SchoolYear?    @relation(fields: [schoolYearId], references: [id], onDelete: SetNull)
+  wilayaId            String?
+  wilaya              Wilaya?        @relation(fields: [wilayaId], references: [id], onDelete: SetNull)
+  communeId           String?
+  commune             Commune?       @relation(fields: [communeId], references: [id], onDelete: SetNull)
+  message             String
+  status              InquiryStatus  @default(NEW)
+  teacherReply        String         @default("")
+  repliedAt           DateTime?
+  createdAt           DateTime       @default(now())
+
+  @@index([teacherId, createdAt])
+  @@index([studentId, teacherId])
+}
+
+model Review {
+  id                    String         @id @default(cuid())
+  teacherId             String
+  teacher               TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  studentId             String
+  student               User           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  rating                Int
+  comment               String
+  isVerifiedInteraction Boolean        @default(true)
+  isHidden              Boolean        @default(false)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  reports ReviewReport[]
+
+  @@unique([teacherId, studentId])
+  @@index([teacherId, isHidden])
+}
+
+model ReviewReport {
+  id         String       @id @default(cuid())
+  reviewId   String
+  review     Review       @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  status     ReportStatus @default(PENDING)
+  ownerNote  String       @default("")
+  createdAt  DateTime     @default(now())
+  resolvedAt DateTime?
+
+  @@index([status, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  titleAr   String
+  titleFr   String
+  titleEn   String
+  bodyAr    String
+  bodyFr    String
+  bodyEn    String
+  link      String   @default("")
+  isRead    Boolean  @default(false)
+  dedupeKey String?  @unique
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead, createdAt])
+}
+
+model SuggestedTopic {
+  id          String   @id @default(cuid())
+  teacherId   String
+  teacher     TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  titleAr     String
+  titleFr     String
+  titleEn     String
+  descriptionAr String?
+  descriptionFr String?
+  descriptionEn String?
+  createdBy   String // "teacher" or "owner"
+  createdById String
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([teacherId, isActive])
+}
+
+model PlatformSetting {
+  id                    String   @id @default("default")
+  siteName              String   @default("TutorLink")
+  siteTaglineAr         String   @default("منصة ربط أساتذة الدروس الخصوصية بالتلاميذ وأوليائهم في الجزائر")
+  siteTaglineFr         String   @default("La plateforme qui relie les enseignants particuliers aux élèves en Algérie")
+  siteTaglineEn         String   @default("Connecting private tutors with students and parents across Algeria")
+  monthlyPrice          Float    @default(14.99)
+  yearlyPrice           Float    @default(169.88)
+  paymentInstructionsAr String   @default("يرجى تحويل مبلغ الاشتراك عبر بريدي موب (BaridiMob) أو الحساب البريدي الجاري (CCP)، ثم إرفاق صورة وصل الدفع في النموذج أدناه. سيتم مراجعة الطلب وتفعيل حسابك يدوياً من طرف إدارة TutorLink.")
+  paymentInstructionsFr String   @default("Veuillez effectuer le virement via BaridiMob ou CCP puis joindre le reçu ci-dessous. Votre compte enseignant sera activé après vérification manuelle.")
+  paymentInstructionsEn String   @default("Please transfer the subscription fee via BaridiMob or CCP and upload your payment receipt below. Your teacher account will be activated after manual verification.")
+  ownerContactPhone     String   @default("+213 550 12 34 56")
+  ownerContactWhatsApp  String   @default("+213550123456")
+  ownerContactEmail     String   @default("support@tutorlink.dz")
+  ccpAccount            String   @default("00799999 0012345678 90")
+  baridiMobRip          String   @default("00799999001234567890")
+  notifyOnNewUser       Boolean  @default(true)
+  notifyOnNewRequest    Boolean  @default(true)
+  notifyOnExpirySoon    Boolean  @default(true)
+  updatedAt             DateTime @updatedAt
+}

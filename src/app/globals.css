@@ -1,0 +1,402 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --border: #e2e8f0;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+}
+
+html.dark {
+  --background: #0b1220;
+  --foreground: #f8fafc;
+  --card: #111c2e;
+  --card-foreground: #f8fafc;
+  --border: #1e293b;
+  --muted: #131f33;
+  --muted-foreground: #94a3b8;
+  color-scheme: dark;
+  background-color: #0b1220;
+}
+
+/* ==================== ROLE-BASED THEMES ==================== */
+
+/* Guest / Default (Slate) */
+body.role-guest {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --bg-accent: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent-color: #0d9488;
+  --accent-hover: #0f766e;
+}
+
+html.dark body.role-guest {
+  --bg-primary: #0b1220;
+  --bg-secondary: #111c2e;
+  --bg-accent: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --accent-color: #14b8a6;
+  --accent-hover: #0d9488;
+}
+
+/* Student / Parent (Blue/Teal - Educational) */
+body.role-student {
+  --bg-primary: #f0fdfa;
+  --bg-secondary: #ccfbf1;
+  --bg-accent: #99f6e4;
+  --text-primary: #134e4a;
+  --text-secondary: #0d9488;
+  --accent-color: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-glow: rgba(13, 148, 136, 0.15);
+}
+
+html.dark body.role-student {
+  --bg-primary: #042624;
+  --bg-secondary: #06302e;
+  --bg-accent: #0f3d3a;
+  --text-primary: #f0fdfa;
+  --text-secondary: #5eead4;
+  --accent-color: #14b8a6;
+  --accent-hover: #0d9488;
+  --accent-glow: rgba(13, 148, 136, 0.25);
+}
+
+/* Teacher (Green/Emerald - Growth) */
+body.role-teacher {
+  --bg-primary: #f0fdf4;
+  --bg-secondary: #dcfce7;
+  --bg-accent: #bbf7d0;
+  --text-primary: #14532d;
+  --text-secondary: #166534;
+  --accent-color: #16a34a;
+  --accent-hover: #15803d;
+  --accent-glow: rgba(22, 163, 74, 0.15);
+}
+
+html.dark body.role-teacher {
+  --bg-primary: #04220f;
+  --bg-secondary: #062b14;
+  --bg-accent: #0b3a1c;
+  --text-primary: #f0fdf4;
+  --text-secondary: #86efac;
+  --accent-color: #22c55e;
+  --accent-hover: #16a34a;
+  --accent-glow: rgba(22, 163, 74, 0.25);
+}
+
+/* Owner (Purple/Violet - Premium/Admin) */
+body.role-owner {
+  --bg-primary: #faf5ff;
+  --bg-secondary: #f3e8ff;
+  --bg-accent: #e9d5ff;
+  --text-primary: #4a044e;
+  --text-secondary: #7e22ce;
+  --accent-color: #a855f7;
+  --accent-hover: #9333ea;
+  --accent-glow: rgba(168, 85, 247, 0.15);
+}
+
+html.dark body.role-owner {
+  --bg-primary: #1d0620;
+  --bg-secondary: #26082a;
+  --bg-accent: #3b0d40;
+  --text-primary: #faf5ff;
+  --text-secondary: #d8b4fe;
+  --accent-color: #c084fc;
+  --accent-hover: #a855f7;
+  --accent-glow: rgba(168, 85, 247, 0.25);
+}
+
+/* ==================== BASE BODY STYLES ==================== */
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-cairo), var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Page background utility */
+.bg-page {
+  background-color: var(--bg-primary);
+}
+
+.bg-card {
+  background-color: var(--bg-secondary);
+  border-color: var(--bg-accent);
+}
+
+.bg-accent {
+  background-color: var(--accent-color);
+}
+
+.text-primary {
+  color: var(--text-primary);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.border-accent {
+  border-color: var(--bg-accent);
+}
+
+.dir-ltr {
+  direction: ltr;
+}
+
+/* ==================== DARK MODE OVERRIDES ====================
+   Most screens use fixed light Tailwind colors (bg-white, bg-slate-50...).
+   These rules map them to dark colors so dark mode covers the whole site.
+   Colored buttons keep dark text below (see the "restore" block). */
+
+html.dark .bg-white,
+html.dark [class*="bg-white/"],
+html.dark .bg-slate-50,
+html.dark [class*="bg-slate-50/"] {
+  background-color: #111c2e;
+}
+
+/* Translucent header/nav keeps its blur */
+html.dark [class*="bg-white/90"],
+html.dark [class*="bg-white/95"] {
+  background-color: rgba(17, 28, 46, 0.92);
+}
+
+html.dark .bg-slate-100,
+html.dark [class*="bg-slate-100/"] {
+  background-color: #17233a;
+}
+
+html.dark .bg-slate-200,
+html.dark [class*="bg-slate-200/"] {
+  background-color: #1e2b42;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark [class*="border-slate-200/"],
+html.dark .divide-slate-100,
+html.dark .divide-slate-200 {
+  border-color: #24314a;
+  --tw-divide-opacity: 1;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #24314a;
+}
+
+html.dark .text-slate-950,
+html.dark .text-slate-900 {
+  color: #f1f5f9;
+}
+
+html.dark .text-slate-800 {
+  color: #e2e8f0;
+}
+
+html.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+
+html.dark .text-slate-600 {
+  color: #b3c0d1;
+}
+
+html.dark .text-slate-500 {
+  color: #94a3b8;
+}
+
+html.dark .text-slate-400 {
+  color: #7c8ba1;
+}
+
+html.dark .text-slate-300 {
+  color: #64748b;
+}
+
+/* Teal accents */
+html.dark .text-teal-900,
+html.dark .text-teal-800 {
+  color: #99f6e4;
+}
+
+html.dark .text-teal-700 {
+  color: #5eead4;
+}
+
+html.dark .text-teal-600 {
+  color: #2dd4bf;
+}
+
+html.dark .bg-teal-50,
+html.dark [class*="bg-teal-50/"] {
+  background-color: rgba(20, 184, 166, 0.14);
+}
+
+html.dark .bg-teal-100 {
+  background-color: rgba(20, 184, 166, 0.22);
+}
+
+html.dark .border-teal-100,
+html.dark .border-teal-200 {
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+/* Emerald / green accents */
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
+  color: #6ee7b7;
+}
+
+html.dark .bg-emerald-50,
+html.dark [class*="bg-emerald-50/"] {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+html.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.22);
+}
+
+html.dark .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+/* Amber accents */
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d;
+}
+
+html.dark .bg-amber-50,
+html.dark [class*="bg-amber-50/"] {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.22);
+}
+
+html.dark .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+/* Rose accents */
+html.dark .text-rose-600,
+html.dark .text-rose-700,
+html.dark .text-rose-800 {
+  color: #fda4af;
+}
+
+html.dark .bg-rose-50,
+html.dark [class*="bg-rose-50/"] {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+
+html.dark .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.22);
+}
+
+html.dark .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+/* Indigo / violet accents */
+html.dark .bg-indigo-50,
+html.dark .bg-violet-50,
+html.dark .bg-purple-50 {
+  background-color: rgba(129, 140, 248, 0.14);
+}
+
+/* Native controls (dropdown lists, time inputs) follow the dark theme,
+   so opened <option> lists are not light text on a white popup. */
+html.dark select,
+html.dark input[type="time"],
+html.dark input[type="date"],
+html.dark input[type="datetime-local"],
+html.dark input[type="month"] {
+  color-scheme: dark;
+}
+
+html.dark select option,
+html.dark select optgroup {
+  background-color: #111c2e;
+  color: #f1f5f9;
+}
+
+/* Tinted italic placeholders */
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b;
+}
+
+/* Table header cells keep a readable muted tone in dark mode */
+html.dark thead th {
+  color: #94a3b8;
+}
+
+/* Restore readable text on colored fills (buttons, badges, hero) */
+html.dark .bg-amber-400,
+html.dark .bg-amber-300,
+html.dark .bg-amber-500,
+html.dark .bg-teal-600,
+html.dark .bg-teal-700,
+html.dark .bg-teal-800,
+html.dark .bg-emerald-600,
+html.dark .bg-emerald-700,
+html.dark .bg-rose-600,
+html.dark .bg-rose-700,
+html.dark .bg-slate-800,
+html.dark .bg-slate-900,
+html.dark .bg-indigo-600,
+html.dark .bg-violet-600,
+html.dark .bg-purple-600 {
+  color: #ffffff;
+}
+
+html.dark .bg-amber-300,
+html.dark .bg-amber-400,
+html.dark .bg-amber-500 {
+  color: #0f172a;
+}
+
+/* Dark mode scrollbar */
+html.dark ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+html.dark ::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: var(--bg-accent);
+  border-radius: 4px;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-color);
+}
+
+/* Role-specific scrollbar colors */
+body.role-student ::-webkit-scrollbar-thumb {
+  background: var(--accent-color);
+}
+body.role-teacher ::-webkit-scrollbar-thumb {
+  background: var(--accent-color);
+}
+body.role-owner ::-webkit-scrollbar-thumb {
+  background: var(--accent-color);
+}

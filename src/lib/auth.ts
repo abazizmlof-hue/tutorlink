@@ -1,0 +1,130 @@
+import { cookies } from "next/headers";
+import { SignJWT, jwtVerify } from "jose";
+import { prisma } from "./prisma";
+import { UserRole, UserStatus } from "@prisma/client";
+
+const SESSION_COOKIE_NAME = "tutorlink_session";
+
+function getSecretKey() {
+  const secret = process.env.AUTH_SECRET || "tutorlink-dev-secret-change-in-production-9f4e2a8c1b7d";
+  return new TextEncoder().encode(secret);
+}
+
+export interface SessionPayload {
+  userId: string;
+  role: UserRole;
+  exp?: number;
+}
+
+export async function createSessionToken(userId: string, role: UserRole) {
+  return new SignJWT({ userId, role })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("7d")
+    .sign(getSecretKey());
+}
+
+export async function setSessionCookie(token: string) {
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+}
+
+export async function clearSessionCookie() {
+  const cookieStore = await cookies();
+  cookieStore.delete(SESSION_COOKIE_NAME);
+}
+
+export async function getSessionUser() {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!token) return null;
+
+    const { payload } = await jwtVerify(token, getSecretKey());
+    const userId = payload.userId as string | undefined;
+    if (!userId) return null;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatarUrl: true,
+        role: true,
+        status: true,
+        canReview: true,
+        preferredLang: true,
+        createdAt: true,
+        teacherProfile: {
+          select: {
+            id: true,
+            fullName: true,
+            isSearchVisible: true,
+            subscriptions: {
+              orderBy: { endDate: "desc" },
+              take: 1,
+              select: {
+                id: true,
+                planType: true,
+                status: true,
+                startDate: true,
+                endDate: true,
+                price: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!user || user.status === UserStatus.SUSPENDED) {
+      return null;
+    }
+
+    return user;
+  } catch {
+    return null;
+  }
+}
+
+export async function requireAuth() {
+  const user = await getSessionUser();
+  if (!user) {
+    throw new AuthError("UNAUTHORIZED", 401);
+  }
+  return user;
+}
+
+export async function requireOwner() {
+  const user = await requireAuth();
+  if (user.role !== UserRole.OWNER) {
+    throw new AuthError("FORBIDDEN_OWNER_ONLY", 403);
+  }
+  return user;
+}
+
+export async function requireTeacher() {
+  const user = await requireAuth();
+  if (user.role !== UserRole.TEACHER && user.role !== UserRole.OWNER) {
+    throw new AuthError("FORBIDDEN_TEACHER_ONLY", 403);
+  }
+  if (!user.teacherProfile) {
+    throw new AuthError("TEACHER_PROFILE_NOT_FOUND", 404);
+  }
+  return user;
+}
+
+export class AuthError extends Error {
+  status: number;
+  constructor(message: string, status = 401) {
+    super(message);
+    this.status = status;
+  }
+}
