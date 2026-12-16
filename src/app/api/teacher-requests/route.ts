@@ -41,7 +41,33 @@ export async function POST(req: Request) {
     const phone = String(formData.get("phone") || "").trim();
     const wilayaId = String(formData.get("wilayaId") || "").trim() || null;
     const communeId = String(formData.get("communeId") || "").trim() || null;
-    const subjectsSummary = String(formData.get("subjectsSummary") || "").trim();
+    const parseIds = (raw: FormDataEntryValue | null): string[] => {
+      try {
+        const parsed = JSON.parse(String(raw || "[]"));
+        return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+      } catch {
+        return [];
+      }
+    };
+    const requestedSubjectIds = parseIds(formData.get("subjectIds"));
+    const requestedYearIds = parseIds(formData.get("schoolYearIds"));
+    const subjectRows = requestedSubjectIds.length
+      ? await prisma.subject.findMany({ where: { id: { in: requestedSubjectIds } } })
+      : [];
+    const yearRows = requestedYearIds.length
+      ? await prisma.schoolYear.findMany({ where: { id: { in: requestedYearIds } } })
+      : [];
+    const subjectIds = subjectRows.map((s) => s.id);
+    const schoolYearIds = yearRows.map((y) => y.id);
+    let subjectsSummary = String(formData.get("subjectsSummary") || "").trim();
+    if (subjectRows.length || yearRows.length) {
+      subjectsSummary = [
+        subjectRows.map((s) => s.nameAr).join("، "),
+        yearRows.map((y) => y.nameAr).join("، "),
+      ]
+        .filter(Boolean)
+        .join(" | ");
+    }
     const bio = String(formData.get("bio") || "").trim();
     const paymentMethod = String(formData.get("paymentMethod") || "BaridiMob").trim();
     const paymentNote = String(formData.get("paymentNote") || "").trim();
@@ -97,6 +123,8 @@ export async function POST(req: Request) {
           wilayaId,
           communeId,
           subjectsSummary,
+          subjectIds: JSON.stringify(subjectIds),
+          schoolYearIds: JSON.stringify(schoolYearIds),
           bio,
           paymentMethod,
           paymentProofUrl,

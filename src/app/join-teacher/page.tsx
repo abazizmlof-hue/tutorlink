@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useApp } from "@/components/AppProviders";
-import { MetaWilaya } from "@/components/SearchBar";
+import { MetaLevel, MetaSubject, MetaWilaya } from "@/components/SearchBar";
 import { pickName } from "@/lib/i18n";
 import {
   CheckCircle2,
@@ -40,16 +40,20 @@ interface MyRequest {
 
 export default function JoinTeacherPage() {
   const { lang, user, notifySuccess, notifyError } = useApp();
-  const [selectedPlan, setSelectedPlan] = useState<"MONTHLY" | "YEARLY">("YEARLY");
+  const [selectedPlan, setSelectedPlan] = useState<"MONTHLY" | "YEARLY" | null>(null);
   const [settings, setSettings] = useState<SettingsInfo | null>(null);
   const [wilayas, setWilayas] = useState<MetaWilaya[]>([]);
+  const [subjects, setSubjects] = useState<MetaSubject[]>([]);
+  const [levels, setLevels] = useState<MetaLevel[]>([]);
   const [myRequests, setMyRequests] = useState<MyRequest[]>([]);
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [wilayaId, setWilayaId] = useState("");
   const [communeId, setCommuneId] = useState("");
-  const [subjectsSummary, setSubjectsSummary] = useState("");
+  const [subjectIds, setSubjectIds] = useState<string[]>([]);
+  const [schoolYearIds, setSchoolYearIds] = useState<string[]>([]);
+  const [pickLevelId, setPickLevelId] = useState("");
   const [bio, setBio] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("BaridiMob");
   const [referenceCode, setReferenceCode] = useState("");
@@ -63,6 +67,8 @@ export default function JoinTeacherPage() {
       const m = await metaRes.json();
       setSettings(m.settings);
       setWilayas(m.wilayas || []);
+      setSubjects(m.subjects || []);
+      setLevels(m.levels || []);
     }
     if (user) {
       const reqRes = await fetch("/api/teacher-requests");
@@ -87,6 +93,34 @@ export default function JoinTeacherPage() {
     return wilayas.find((w) => w.id === wilayaId)?.communes || [];
   }, [wilayas, wilayaId]);
 
+  const pickerYears = useMemo(
+    () => levels.find((l) => l.id === pickLevelId)?.schoolYears || [],
+    [levels, pickLevelId]
+  );
+  const selectedSubjects = useMemo(
+    () => subjects.filter((s) => subjectIds.includes(s.id)),
+    [subjects, subjectIds]
+  );
+  const allYears = useMemo(() => levels.flatMap((l) => l.schoolYears), [levels]);
+  const selectedYears = useMemo(
+    () => allYears.filter((y) => schoolYearIds.includes(y.id)),
+    [allYears, schoolYearIds]
+  );
+
+  const addSubject = (id: string) => {
+    if (id && !subjectIds.includes(id)) setSubjectIds((p) => [...p, id]);
+  };
+  const addYear = (id: string) => {
+    if (id && !schoolYearIds.includes(id)) setSchoolYearIds((p) => [...p, id]);
+  };
+
+  const choosePlan = (plan: "MONTHLY" | "YEARLY") => {
+    setSelectedPlan(plan);
+    setTimeout(() => {
+      document.getElementById("join-request-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
+
   const monthlyPrice = settings?.monthlyPrice ?? 14.99;
   const yearlyPrice = settings?.yearlyPrice ?? 169.88;
   const fullYearlyCompare = Number((monthlyPrice * 12).toFixed(2));
@@ -103,10 +137,25 @@ export default function JoinTeacherPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedPlan) return;
     if (!user) {
       notifyError(lang === "ar" ? "يرجى تسجيل الدخول أولاً" : "Please sign in first");
       return;
     }
+    if (subjectIds.length === 0) {
+      notifyError(lang === "ar" ? "اختر مادة واحدة على الأقل" : "Select at least one subject");
+      return;
+    }
+    if (schoolYearIds.length === 0) {
+      notifyError(lang === "ar" ? "اختر مستوى أو سنة دراسية واحدة على الأقل" : "Select at least one level or school year");
+      return;
+    }
+    const summary = [
+      selectedSubjects.map((s) => pickName(s, lang)).join("، "),
+      selectedYears.map((y) => pickName(y, lang)).join("، "),
+    ]
+      .filter(Boolean)
+      .join(" | ");
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -116,7 +165,9 @@ export default function JoinTeacherPage() {
       fd.append("phone", phone);
       fd.append("wilayaId", wilayaId);
       fd.append("communeId", communeId);
-      fd.append("subjectsSummary", subjectsSummary);
+      fd.append("subjectsSummary", summary);
+      fd.append("subjectIds", JSON.stringify(subjectIds));
+      fd.append("schoolYearIds", JSON.stringify(schoolYearIds));
       fd.append("bio", bio);
       fd.append("paymentMethod", paymentMethod);
       fd.append("referenceCode", referenceCode);
@@ -169,7 +220,7 @@ export default function JoinTeacherPage() {
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 max-w-4xl mx-auto">
           {/* Monthly Plan */}
           <div
-            onClick={() => setSelectedPlan("MONTHLY")}
+            onClick={() => choosePlan("MONTHLY")}
             className={`cursor-pointer rounded-3xl border-2 bg-white p-7 transition ${
               selectedPlan === "MONTHLY"
                 ? "border-teal-600 shadow-lg shadow-teal-900/5"
@@ -198,7 +249,10 @@ export default function JoinTeacherPage() {
             </ul>
             <button
               type="button"
-              onClick={() => setSelectedPlan("MONTHLY")}
+              onClick={(e) => {
+                e.stopPropagation();
+                choosePlan("MONTHLY");
+              }}
               className={`mt-6 w-full rounded-xl py-2.5 text-sm font-bold transition ${
                 selectedPlan === "MONTHLY"
                   ? "bg-teal-700 text-white"
@@ -217,7 +271,7 @@ export default function JoinTeacherPage() {
 
           {/* Yearly Plan */}
           <div
-            onClick={() => setSelectedPlan("YEARLY")}
+            onClick={() => choosePlan("YEARLY")}
             className={`relative cursor-pointer rounded-3xl border-2 bg-white p-7 transition ${
               selectedPlan === "YEARLY"
                 ? "border-amber-500 shadow-xl shadow-amber-900/10"
@@ -264,7 +318,10 @@ export default function JoinTeacherPage() {
 
             <button
               type="button"
-              onClick={() => setSelectedPlan("YEARLY")}
+              onClick={(e) => {
+                e.stopPropagation();
+                choosePlan("YEARLY");
+              }}
               className={`mt-6 w-full rounded-xl py-2.5 text-sm font-bold transition ${
                 selectedPlan === "YEARLY"
                   ? "bg-amber-400 text-slate-900"
@@ -283,7 +340,14 @@ export default function JoinTeacherPage() {
         </div>
 
         {/* Manual Payment Instructions & Submission Form */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-5 max-w-5xl mx-auto">
+        {!selectedPlan ? (
+          <div className="max-w-2xl mx-auto rounded-2xl border border-dashed border-teal-300 bg-teal-50/60 p-6 text-center text-sm font-bold text-teal-800">
+            {lang === "ar"
+              ? "اضغط على الاشتراك الشهري أو السنوي لعرض نموذج إرسال الطلب وإثبات الدفع."
+              : "Click the Monthly or Yearly plan to show the request and payment proof form."}
+          </div>
+        ) : (
+        <div id="join-request-form" className="grid grid-cols-1 gap-8 lg:grid-cols-5 max-w-5xl mx-auto scroll-mt-24">
           {/* Instructions */}
           <div className="lg:col-span-2 rounded-3xl border border-slate-200 bg-white p-6 space-y-5 h-fit">
             <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
@@ -365,14 +429,14 @@ export default function JoinTeacherPage() {
 
           {/* Form */}
           <div className="lg:col-span-3 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
-            <h3 className="text-xl font-extrabold text-slate-900 mb-2">
-              {lang === "ar" ? "إرسال طلب الانضمام وإثبات الدفع" : "Submit Join Request & Payment Proof"}
+            <h3 className="text-xl font-extrabold text-slate-900 mb-1">
+              {lang === "ar" ? "أرسل طلبك" : "Submit your request"}
             </h3>
-            <p className="text-xs text-slate-500 mb-6 flex items-center gap-1.5">
+            <p className="text-xs text-slate-500 mb-5 flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-amber-600" />
               {lang === "ar"
-                ? "لا يتم تفعيل حساب الأستاذ تلقائياً، بل بعد التحقق اليدوي وموافقة الأونر."
-                : "Activation happens only after manual verification by the Owner."}
+                ? "عبّي المعلومات وارفع إثبات الدفع. نفعّل حسابك بعد التحقق."
+                : "Fill the form and upload your proof. We activate your account after verification."}
             </p>
 
             {!user ? (
@@ -468,26 +532,100 @@ export default function JoinTeacherPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {lang === "ar" ? "المواد والمستويات التي تدرسها" : "Subjects & Levels Summary"}
+                    {lang === "ar" ? "المواد التي تدرسها *" : "Subjects you teach *"}
                   </label>
-                  <input
-                    value={subjectsSummary}
-                    onChange={(e) => setSubjectsSummary(e.target.value)}
-                    placeholder={lang === "ar" ? "مثال: الرياضيات - الطور المتوسط والثانوي" : "e.g., Mathematics"}
+                  <select
+                    value=""
+                    onChange={(e) => addSubject(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
-                  />
+                  >
+                    <option value="">
+                      {lang === "ar" ? "اختر مادة (تقدر تزيد أكثر من واحدة)" : "Choose a subject (you can add more)"}
+                    </option>
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id} disabled={subjectIds.includes(s.id)}>
+                        {pickName(s, lang)}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedSubjects.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {selectedSubjects.map((s) => (
+                        <span
+                          key={s.id}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white"
+                        >
+                          {pickName(s, lang)}
+                          <button
+                            type="button"
+                            onClick={() => setSubjectIds((p) => p.filter((id) => id !== s.id))}
+                            className="text-teal-100 hover:text-white"
+                            aria-label="remove"
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {lang === "ar" ? "نبذة تعريفية مختصرة" : "Short Bio"}
+                    {lang === "ar" ? "المستويات والسنوات الدراسية التي تدرسها *" : "Levels & school years you teach *"}
                   </label>
-                  <textarea
-                    rows={2}
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <select
+                      value={pickLevelId}
+                      onChange={(e) => setPickLevelId(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+                    >
+                      <option value="">
+                        {lang === "ar" ? "اختر المستوى التعليمي" : "Select education level"}
+                      </option>
+                      {levels.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {pickName(l, lang)}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value=""
+                      disabled={!pickLevelId}
+                      onChange={(e) => addYear(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm disabled:opacity-50"
+                    >
+                      <option value="">
+                        {lang === "ar" ? "اختر السنة الدراسية" : "Select school year"}
+                      </option>
+                      {pickerYears.map((y) => (
+                        <option key={y.id} value={y.id} disabled={schoolYearIds.includes(y.id)}>
+                          {pickName(y, lang)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {selectedYears.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {selectedYears.map((y) => (
+                        <span
+                          key={y.id}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white"
+                        >
+                          {pickName(y, lang)}
+                          <button
+                            type="button"
+                            onClick={() => setSchoolYearIds((p) => p.filter((id) => id !== y.id))}
+                            className="text-slate-300 hover:text-white"
+                            aria-label="remove"
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -509,49 +647,25 @@ export default function JoinTeacherPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {lang === "ar" ? "رقم العملية المرجعي (اختياري)" : "Reference Code"}
+                      {lang === "ar" ? "صورة إثبات الدفع" : "Payment Proof Image"}
                     </label>
-                    <input
-                      value={referenceCode}
-                      onChange={(e) => setReferenceCode(e.target.value)}
-                      placeholder="BM-..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
-                    />
+                    <label className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-600 cursor-pointer hover:border-teal-500">
+                      <Upload className="h-4 w-4 text-teal-700 shrink-0" />
+                      <span className="truncate">
+                        {proofFile
+                          ? proofFile.name
+                          : lang === "ar"
+                            ? "ارفع صورة وصل التحويل"
+                            : "Upload receipt image"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                      />
+                    </label>
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {lang === "ar" ? "صورة إثبات الدفع (اختياري أو مرفق)" : "Payment Proof Image"}
-                  </label>
-                  <label className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600 cursor-pointer hover:border-teal-500">
-                    <Upload className="h-5 w-5 text-teal-700" />
-                    <span>
-                      {proofFile
-                        ? proofFile.name
-                        : lang === "ar"
-                          ? "اضغط لرفع صورة وصل التحويل (PNG / JPG)"
-                          : "Upload receipt image"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                    />
-                  </label>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {lang === "ar" ? "ملاحظات الدفع" : "Payment Notes"}
-                  </label>
-                  <input
-                    value={paymentNote}
-                    onChange={(e) => setPaymentNote(e.target.value)}
-                    placeholder={lang === "ar" ? "تاريخ التحويل أو الحساب المرسل منه" : "Transfer details..."}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
-                  />
                 </div>
 
                 <button
@@ -569,6 +683,7 @@ export default function JoinTeacherPage() {
             )}
           </div>
         </div>
+        )}
       </main>
 
       <Footer />

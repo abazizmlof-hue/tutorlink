@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { OwnerShell } from "@/components/OwnerShell";
 import { useApp } from "@/components/AppProviders";
 import { SUB_STATUS_LABELS } from "@/lib/i18n";
+import { SetDaysControl } from "@/components/SetDaysControl";
 
 interface SubRow {
   id: string;
@@ -100,7 +101,12 @@ export default function OwnerSubscriptionsPage() {
                     </span>
                   </td>
                   <td className="py-3 px-4 text-end">
-                      <div className="inline-flex flex-wrap justify-end gap-1 text-[11px] font-bold">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1 text-[11px] font-bold">
+                        <SetDaysControl
+                          days={s.daysRemaining}
+                          lang={lang}
+                          onSet={(days) => act(s.id, { action: "SET_DAYS", days })}
+                        />
                         <button
                           onClick={() => act(s.id, { action: "RENEW", planType: s.planType })}
                           className="rounded-lg bg-teal-700 px-2.5 py-1 text-white hover:bg-teal-800"

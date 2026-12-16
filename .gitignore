@@ -28,3 +28,6 @@ yarn-debug.log*
 /tutorlink-app
 
 .vercel
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/

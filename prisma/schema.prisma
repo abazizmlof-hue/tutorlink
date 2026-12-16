@@ -299,6 +299,8 @@ model TeacherRequest {
   communeId       String?
   commune         Commune?      @relation(fields: [communeId], references: [id])
   subjectsSummary String        @default("")
+  subjectIds      String        @default("[]")
+  schoolYearIds   String        @default("[]")
   bio             String        @default("")
   paymentMethod   String        @default("BaridiMob")
   paymentProofUrl String?

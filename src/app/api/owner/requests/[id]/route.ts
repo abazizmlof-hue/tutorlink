@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyOwners } from "@/lib/notifications";
 import {
   PaymentStatus,
   PlanType,
@@ -117,6 +117,45 @@ export async function PATCH(
         });
       }
 
+      const parseIds = (raw: string): string[] => {
+        try {
+          const parsed = JSON.parse(raw || "[]");
+          return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+        } catch {
+          return [];
+        }
+      };
+      const subjectIds = parseIds(requestRecord.subjectIds);
+      const schoolYearIds = parseIds(requestRecord.schoolYearIds);
+
+      if (subjectIds.length) {
+        const existing = await tx.teacherSubject.findMany({
+          where: { teacherId: teacherProfile.id },
+          select: { subjectId: true },
+        });
+        const have = new Set(existing.map((e) => e.subjectId));
+        const toAdd = subjectIds.filter((id) => !have.has(id));
+        if (toAdd.length) {
+          await tx.teacherSubject.createMany({
+            data: toAdd.map((subjectId) => ({ teacherId: teacherProfile.id, subjectId })),
+          });
+        }
+      }
+
+      if (schoolYearIds.length) {
+        const existing = await tx.teacherSchoolYear.findMany({
+          where: { teacherId: teacherProfile.id },
+          select: { schoolYearId: true },
+        });
+        const have = new Set(existing.map((e) => e.schoolYearId));
+        const toAdd = schoolYearIds.filter((id) => !have.has(id));
+        if (toAdd.length) {
+          await tx.teacherSchoolYear.createMany({
+            data: toAdd.map((schoolYearId) => ({ teacherId: teacherProfile.id, schoolYearId })),
+          });
+        }
+      }
+
       // If teacher already has an active sub extending into future, start from that endDate
       const currentActive = await tx.subscription.findFirst({
         where: {
@@ -167,6 +206,18 @@ export async function PATCH(
       bodyFr: "Votre paiement a été vérifié. Vous pouvez maintenant configurer votre profil et emploi du temps.",
       bodyEn: "Your payment is verified and your teacher dashboard is now unlocked.",
       link: "/teacher",
+    });
+
+    const isRenewal = requestRecord.requestType === "RENEWAL";
+    await notifyOwners({
+      type: isRenewal ? "TEACHER_SUBSCRIPTION_RENEWED" : "TEACHER_SUBSCRIPTION_ACTIVATED",
+      titleAr: isRenewal ? "تم تجديد اشتراك أستاذ" : "تم تفعيل اشتراك أستاذ",
+      titleFr: isRenewal ? "Abonnement enseignant renouvelé" : "Abonnement enseignant activé",
+      titleEn: isRenewal ? "Teacher subscription renewed" : "Teacher subscription activated",
+      bodyAr: `${isRenewal ? "جدّد" : "فعّل"} الأستاذ ${requestRecord.fullName} اشتراكه حتى ${result.subscription.endDate.toLocaleDateString("ar-DZ")}.`,
+      bodyFr: `L'abonnement de ${requestRecord.fullName} est actif jusqu'au ${result.subscription.endDate.toLocaleDateString("fr-DZ")}.`,
+      bodyEn: `${requestRecord.fullName}'s subscription is active until ${result.subscription.endDate.toLocaleDateString("en-GB")}.`,
+      link: "/owner/subscriptions",
     });
 
     return NextResponse.json({

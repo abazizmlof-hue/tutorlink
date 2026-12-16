@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { OwnerShell } from "@/components/OwnerShell";
 import { useApp } from "@/components/AppProviders";
 import { SUB_STATUS_LABELS, pickName } from "@/lib/i18n";
+import { SetDaysControl } from "@/components/SetDaysControl";
 import { Search, Filter, Download, Eye, Edit, Trash2, ShieldCheck, AlertCircle, Clock, DollarSign, Users, CreditCard, Activity } from "lucide-react";
 
 interface UnifiedRow {
@@ -403,7 +404,14 @@ export default function OwnerDashboardPage() {
                       {item.averageRating !== undefined && <span className="ml-2">⭐ {item.averageRating} ({item.totalReviews})</span>}
                     </td>
                     <td className="py-3 px-4 text-end">
-                      <div className="inline-flex flex-wrap justify-end gap-1 text-[11px] font-bold">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1 text-[11px] font-bold">
+                        {item.type === "subscription" && (
+                          <SetDaysControl
+                            days={item.daysRemaining || 0}
+                            lang={lang}
+                            onSet={(days) => act(item.id, { action: "SET_DAYS", days })}
+                          />
+                        )}
                         {item.type === "subscription" && item.status === "ACTIVE" && (
                           <>
                             <button onClick={() => act(item.id, { action: "EXTEND", days: 15 })} className="rounded-lg border border-slate-200 px-2 py-1 text-slate-700 hover:bg-slate-100">+15d</button>
