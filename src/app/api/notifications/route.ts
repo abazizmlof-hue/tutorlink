@@ -20,6 +20,21 @@ export async function GET() {
   }
 }
 
+export async function DELETE() {
+  try {
+    const user = await requireAuth();
+    const result = await prisma.notification.deleteMany({
+      where: { userId: user.id },
+    });
+    return NextResponse.json({ success: true, deleted: result.count });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: "غير مصرح" }, { status: err.status });
+    }
+    return NextResponse.json({ error: "تعذر مسح الإشعارات" }, { status: 500 });
+  }
+}
+
 export async function PATCH(req: Request) {
   try {
     const user = await requireAuth();

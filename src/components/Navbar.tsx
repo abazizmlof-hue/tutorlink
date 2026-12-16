@@ -141,7 +141,11 @@ export function Navbar() {
 
           <button
             className="md:hidden rounded-xl border border-slate-200 p-2 text-slate-700"
-            onClick={() => setMobileOpen((prev) => !prev)}
+            onClick={() => setMobileOpen((prev) => {
+              const next = !prev;
+              if (next) window.dispatchEvent(new Event("tutorlink:close-popovers"));
+              return next;
+            })}
             aria-label="Menu"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

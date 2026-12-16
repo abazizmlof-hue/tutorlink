@@ -51,6 +51,16 @@ export default function TeacherSubscriptionPage() {
 
   const handleRenew = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!proofFile) {
+      notifyError(
+        lang === "ar"
+          ? "صورة إثبات الدفع إجبارية. يرجى رفع صورة وصل الدفع."
+          : lang === "fr"
+            ? "L'image de preuve de paiement est obligatoire."
+            : "Payment proof image is required."
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -60,7 +70,7 @@ export default function TeacherSubscriptionPage() {
       fd.append("phone", "0550000000");
       fd.append("paymentMethod", paymentMethod);
       fd.append("referenceCode", referenceCode);
-      if (proofFile) fd.append("proofFile", proofFile);
+      fd.append("proofFile", proofFile);
 
       const res = await fetch("/api/teacher-requests", { method: "POST", body: fd });
       const resData = await res.json();
@@ -171,18 +181,30 @@ export default function TeacherSubscriptionPage() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {lang === "ar" ? "إثبات الدفع" : "Proof Image"}
+                  {lang === "ar" ? "إثبات الدفع *" : "Proof Image *"}
                 </label>
-                <label className="flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs cursor-pointer">
+                <label
+                  className={`flex items-center gap-2 rounded-xl border border-dashed bg-slate-50 px-3 py-2.5 text-xs cursor-pointer ${
+                    proofFile ? "border-teal-400 text-teal-800" : "border-slate-300"
+                  }`}
+                >
                   <Upload className="h-4 w-4 text-teal-700" />
-                  <span className="truncate">{proofFile ? proofFile.name : "Upload receipt"}</span>
+                  <span className="truncate">
+                    {proofFile ? proofFile.name : lang === "ar" ? "ارفع صورة وصل الدفع (إجباري)" : "Upload receipt (required)"}
+                  </span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    aria-required="true"
                     className="hidden"
                     onChange={(e) => setProofFile(e.target.files?.[0] || null)}
                   />
                 </label>
+                {!proofFile && (
+                  <p className="mt-1 text-[11px] font-bold text-rose-600">
+                    {lang === "ar" ? "صورة وصل الدفع مطلوبة" : "Receipt image is required"}
+                  </p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <button

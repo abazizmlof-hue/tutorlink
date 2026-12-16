@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "./AppProviders";
@@ -23,6 +23,31 @@ import {
 export function OwnerShell({ children }: { children: React.ReactNode }) {
   const { lang, setLang, user, authLoading, signOut } = useApp();
   const pathname = usePathname();
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    if (!user || user.role !== "OWNER") return;
+    let stopped = false;
+    const check = async () => {
+      try {
+        const res = await fetch("/api/owner/pending-count", { cache: "no-store" });
+        if (!res.ok || stopped) return;
+        const data = await res.json();
+        if (!stopped) setPendingCount(Number(data.count) || 0);
+      } catch {
+        // Ignore network errors; the next tick retries.
+      }
+    };
+    check();
+    const timer = setInterval(check, 20000);
+    const onChanged = () => check();
+    window.addEventListener("tutorlink:requests-changed", onChanged);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener("tutorlink:requests-changed", onChanged);
+    };
+  }, [user, pathname]);
 
   if (authLoading) {
     return <div className="min-h-screen bg-slate-950 text-white p-12 text-center">...</div>;
@@ -95,6 +120,11 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span>{lang === "ar" ? item.labelAr : item.labelEn}</span>
+                  {item.href === "/owner/requests" && pendingCount > 0 && (
+                    <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-extrabold text-white">
+                      {pendingCount > 99 ? "99+" : pendingCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}

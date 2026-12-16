@@ -12,6 +12,19 @@ function getAudioContext(): AudioContext | null {
   return audioContext;
 }
 
+/** Call from a user gesture (click/keydown) so the browser allows later sounds. */
+export function unlockAudio() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+  } catch {
+    // Sound is a nice-to-have; ignore browser restrictions.
+  }
+}
+
 /** Plays a short two-tone alert. Browsers may block it until the user touches the page. */
 export function playNewRequestSound() {
   try {

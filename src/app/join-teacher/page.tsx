@@ -150,6 +150,16 @@ export default function JoinTeacherPage() {
       notifyError(lang === "ar" ? "اختر مستوى أو سنة دراسية واحدة على الأقل" : "Select at least one level or school year");
       return;
     }
+    if (!proofFile) {
+      notifyError(
+        lang === "ar"
+          ? "صورة إثبات الدفع إجبارية. يرجى رفع صورة وصل الدفع."
+          : lang === "fr"
+            ? "L'image de preuve de paiement est obligatoire."
+            : "Payment proof image is required."
+      );
+      return;
+    }
     const summary = [
       selectedSubjects.map((s) => pickName(s, lang)).join("، "),
       selectedYears.map((y) => pickName(y, lang)).join("، "),
@@ -172,9 +182,7 @@ export default function JoinTeacherPage() {
       fd.append("paymentMethod", paymentMethod);
       fd.append("referenceCode", referenceCode);
       fd.append("paymentNote", paymentNote);
-      if (proofFile) {
-        fd.append("proofFile", proofFile);
-      }
+      fd.append("proofFile", proofFile);
 
       const res = await fetch("/api/teacher-requests", {
         method: "POST",
@@ -647,24 +655,34 @@ export default function JoinTeacherPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {lang === "ar" ? "صورة إثبات الدفع" : "Payment Proof Image"}
+                      {lang === "ar" ? "صورة إثبات الدفع *" : "Payment Proof Image *"}
                     </label>
-                    <label className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-600 cursor-pointer hover:border-teal-500">
+                    <label
+                      className={`flex items-center justify-center gap-2 rounded-xl border-2 border-dashed bg-slate-50 px-3 py-2.5 text-xs cursor-pointer hover:border-teal-500 ${
+                        proofFile ? "border-teal-400 text-teal-800" : "border-slate-300 text-slate-600"
+                      }`}
+                    >
                       <Upload className="h-4 w-4 text-teal-700 shrink-0" />
                       <span className="truncate">
                         {proofFile
                           ? proofFile.name
                           : lang === "ar"
-                            ? "ارفع صورة وصل التحويل"
-                            : "Upload receipt image"}
+                            ? "ارفع صورة وصل التحويل (إجباري)"
+                            : "Upload receipt image (required)"}
                       </span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        aria-required="true"
                         className="hidden"
                         onChange={(e) => setProofFile(e.target.files?.[0] || null)}
                       />
                     </label>
+                    {!proofFile && (
+                      <p className="mt-1 text-[11px] font-bold text-rose-600">
+                        {lang === "ar" ? "صورة وصل الدفع مطلوبة" : "Receipt image is required"}
+                      </p>
+                    )}
                   </div>
                 </div>
 

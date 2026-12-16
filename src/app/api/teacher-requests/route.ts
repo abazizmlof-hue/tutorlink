@@ -92,17 +92,22 @@ export async function POST(req: Request) {
       );
     }
 
-    let paymentProofUrl: string | null = null;
-    if (proofFile instanceof File && proofFile.size > 0) {
-      try {
-        paymentProofUrl = await saveUploadedImage(proofFile, "proofs");
-      } catch (uploadErr) {
-        const msg =
-          uploadErr instanceof Error && uploadErr.message === "FILE_TOO_LARGE"
-            ? "حجم صورة إثبات الدفع يتجاوز 5 ميغابايت"
-            : "صيغة إثبات الدفع يجب أن تكون صورة (JPG / PNG / WEBP)";
-        return NextResponse.json({ error: msg }, { status: 400 });
-      }
+    if (!(proofFile instanceof File) || proofFile.size === 0) {
+      return NextResponse.json(
+        { error: "صورة إثبات الدفع إجبارية. يرجى رفع صورة وصل الدفع." },
+        { status: 400 }
+      );
+    }
+
+    let paymentProofUrl: string;
+    try {
+      paymentProofUrl = await saveUploadedImage(proofFile, "proofs");
+    } catch (uploadErr) {
+      const msg =
+        uploadErr instanceof Error && uploadErr.message === "FILE_TOO_LARGE"
+          ? "حجم صورة إثبات الدفع يتجاوز 5 ميغابايت"
+          : "صيغة إثبات الدفع يجب أن تكون صورة (JPG / PNG / WEBP) بحد أقصى 5 ميغابايت";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
     const settings = await prisma.platformSetting.findUnique({ where: { id: "default" } });

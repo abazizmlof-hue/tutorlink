@@ -58,6 +58,7 @@ export default function OwnerRequestsPage() {
       setSelected(null);
       setOwnerNote("");
       await load();
+      window.dispatchEvent(new Event("tutorlink:requests-changed"));
     }
   };
 

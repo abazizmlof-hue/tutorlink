@@ -2,8 +2,9 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, Loader2 } from "lucide-react";
+import { Bell, CheckCheck, Loader2, Trash2 } from "lucide-react";
 import { useApp } from "./AppProviders";
+import { playNewRequestSound, unlockAudio } from "@/lib/sound";
 
 interface NotificationItem {
   id: string;
@@ -22,10 +23,17 @@ export function NotificationsBell() {
   const { lang, t, user, unreadNotifications, refreshAuth } = useApp();
   const router = useRouter();
   const wrapRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef(false);
+  const seenIdsRef = useRef<Set<string> | null>(null);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [clearing, setClearing] = useState(false);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,6 +55,7 @@ export function NotificationsBell() {
     if (open) load();
   }, [open, load]);
 
+  // Close the dropdown on outside click, Escape, or when another menu opens.
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: MouseEvent) => {
@@ -57,13 +66,75 @@ export function NotificationsBell() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+    const onCloseRequest = () => setOpen(false);
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("tutorlink:close-popovers", onCloseRequest);
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("tutorlink:close-popovers", onCloseRequest);
     };
   }, [open]);
+
+  // Browsers block audio until the user interacts with the page once.
+  useEffect(() => {
+    if (!user || user.role !== "OWNER") return;
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [user]);
+
+  // Poll for new notifications so the owner gets a sound + badge update.
+  useEffect(() => {
+    if (!user) {
+      seenIdsRef.current = null;
+      return;
+    }
+    let stopped = false;
+
+    const check = async () => {
+      try {
+        const res = await fetch("/api/notifications", { cache: "no-store" });
+        if (!res.ok || stopped) return;
+        const data = await res.json();
+        const list: NotificationItem[] = Array.isArray(data.notifications)
+          ? data.notifications
+          : [];
+        const seen = seenIdsRef.current;
+        if (seen === null) {
+          seenIdsRef.current = new Set(list.map((n) => n.id));
+        } else {
+          const fresh = list.filter((n) => !seen.has(n.id));
+          if (fresh.length > 0) {
+            for (const n of fresh) seen.add(n.id);
+            if (user.role === "OWNER" && fresh.some((n) => !n.isRead)) {
+              playNewRequestSound();
+            }
+            await refreshAuth();
+            window.dispatchEvent(new Event("tutorlink:requests-changed"));
+          }
+        }
+        if (openRef.current) setItems(list);
+      } catch {
+        // Ignore network errors; the next tick retries.
+      }
+    };
+
+    check();
+    const timer = setInterval(check, 20000);
+    const onFocus = () => check();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [user, refreshAuth]);
 
   if (!user) return null;
 
@@ -78,6 +149,23 @@ export function NotificationsBell() {
       await refreshAuth();
     } catch {
       // Keep the current list; the next open reloads it.
+    }
+  };
+
+  const clearAll = async () => {
+    setClearing(true);
+    try {
+      const res = await fetch("/api/notifications", { method: "DELETE" });
+      if (res.ok) {
+        setItems([]);
+        await refreshAuth();
+      } else {
+        setError(true);
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -104,6 +192,7 @@ export function NotificationsBell() {
   };
 
   const hasUnread = items?.some((n) => !n.isRead) ?? false;
+  const hasItems = Boolean(items && items.length > 0);
 
   return (
     <div className="relative" ref={wrapRef}>
@@ -127,16 +216,33 @@ export function NotificationsBell() {
         <div className="absolute end-0 mt-2 w-80 max-w-[calc(100vw-5rem)] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
             <span className="font-bold text-sm text-slate-900">{t.nav.notifications}</span>
-            {hasUnread && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
-              >
-                <CheckCheck className="h-3.5 w-3.5" />
-                {lang === "ar" ? "تحديد الكل كمقروء" : lang === "fr" ? "Tout lire" : "Mark all read"}
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {hasUnread && (
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" />
+                  {lang === "ar" ? "تحديد الكل كمقروء" : lang === "fr" ? "Tout lire" : "Mark all read"}
+                </button>
+              )}
+              {hasItems && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  disabled={clearing}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline disabled:opacity-50"
+                >
+                  {clearing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  )}
+                  {lang === "ar" ? "مسح الكل" : lang === "fr" ? "Tout effacer" : "Clear all"}
+                </button>
+              )}
+            </div>
           </div>
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
             {loading && !items ? (
