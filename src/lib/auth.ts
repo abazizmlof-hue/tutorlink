@@ -6,7 +6,13 @@ import { UserRole, UserStatus } from "@prisma/client";
 const SESSION_COOKIE_NAME = "tutorlink_session";
 
 function getSecretKey() {
-  const secret = process.env.AUTH_SECRET || "tutorlink-dev-secret-change-in-production-9f4e2a8c1b7d";
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("AUTH_SECRET is not configured");
+    }
+    return new TextEncoder().encode("tutorlink-dev-secret-change-in-production-9f4e2a8c1b7d");
+  }
   return new TextEncoder().encode(secret);
 }
 
