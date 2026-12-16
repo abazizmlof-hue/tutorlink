@@ -7,10 +7,10 @@ import { Footer } from "@/components/Footer";
 import { SearchBar, MetaLevel, MetaSubject, MetaWilaya } from "@/components/SearchBar";
 import { TeacherCard, TeacherCardData } from "@/components/TeacherCard";
 import { useApp } from "@/components/AppProviders";
+import { getSubjectVisual } from "@/components/SubjectIcon";
 import { pickName } from "@/lib/i18n";
 import {
   Award,
-  BookOpen,
   CalendarClock,
   CheckCircle2,
   GraduationCap,
@@ -199,20 +199,28 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-            {subjects.map((subject) => (
-              <Link
-                key={subject.id}
-                href={`/teachers?subjectId=${subject.id}`}
-                className="group flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center hover:border-teal-400 hover:bg-teal-50/60 transition"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-teal-700 shadow-sm ring-1 ring-slate-200 group-hover:bg-teal-700 group-hover:text-white transition">
-                  <BookOpen className="h-5 w-5" />
-                </div>
-                <span className="mt-3 text-sm font-bold text-slate-800 group-hover:text-teal-800">
-                  {pickName(subject, lang)}
-                </span>
-              </Link>
-            ))}
+            {subjects.map((subject) => {
+              const visual = getSubjectVisual(subject);
+              const Icon = visual.Icon;
+              return (
+                <Link
+                  key={subject.id}
+                  href={`/teachers?subjectId=${subject.id}`}
+                  className={`group flex flex-col items-center justify-center rounded-2xl border p-4 sm:p-5 text-center transition ${visual.card}`}
+                >
+                  <div
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm ring-1 transition ${visual.box}`}
+                  >
+                    <Icon className="h-5 w-5" strokeWidth={2} />
+                  </div>
+                  <span
+                    className={`mt-3 text-sm font-bold text-slate-800 leading-snug transition ${visual.label}`}
+                  >
+                    {pickName(subject, lang)}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
