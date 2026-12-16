@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "./AppProviders";
 import { TutorLinkLogo } from "./TutorLinkLogo";
+import { NotificationsBell } from "./NotificationsBell";
 import {
-  Bell,
   Clock,
   CreditCard,
   ExternalLink,
@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 
 export function OwnerShell({ children }: { children: React.ReactNode }) {
-  const { lang, setLang, user, authLoading, signOut, unreadNotifications } = useApp();
+  const { lang, setLang, user, authLoading, signOut } = useApp();
   const pathname = usePathname();
 
   if (authLoading) {
@@ -135,17 +135,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
               <option value="fr">FR</option>
               <option value="en">EN</option>
             </select>
-            <Link
-              href="/owner/requests"
-              className="relative rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
-            >
-              <Bell className="h-4 w-4" />
-              {unreadNotifications > 0 && (
-                <span className="absolute -top-1 -end-1 h-4 min-w-4 rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white flex items-center justify-center">
-                  {unreadNotifications}
-                </span>
-              )}
-            </Link>
+            <NotificationsBell />
           </div>
         </header>
 

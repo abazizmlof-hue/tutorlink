@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useApp } from "./AppProviders";
 import { TutorLinkLogo } from "./TutorLinkLogo";
+import { NotificationsBell } from "./NotificationsBell";
 import {
-  Bell,
   ChevronDown,
   Globe,
   GraduationCap,
@@ -19,59 +19,9 @@ import {
   X,
 } from "lucide-react";
 
-interface NotificationItem {
-  id: string;
-  titleAr: string;
-  titleFr: string;
-  titleEn: string;
-  bodyAr: string;
-  bodyFr: string;
-  bodyEn: string;
-  link: string;
-  isRead: boolean;
-  createdAt: string;
-}
-
 export function Navbar() {
-  const { lang, setLang, t, user, unreadNotifications, refreshAuth, signOut, darkMode, setDarkMode } = useApp();
+  const { lang, setLang, t, user, signOut, darkMode, setDarkMode } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-
-  const loadNotifications = async () => {
-    if (!user) return;
-    const res = await fetch("/api/notifications", { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      setNotifications(data.notifications || []);
-    }
-  };
-
-  useEffect(() => {
-    if (notifOpen && user) {
-      loadNotifications();
-    }
-  }, [notifOpen, user]);
-
-  const markAllRead = async () => {
-    await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
-    });
-    await loadNotifications();
-    await refreshAuth();
-  };
-
-  const markAsRead = async (notificationId: string) => {
-    await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: notificationId }),
-    });
-    await loadNotifications();
-    await refreshAuth();
-  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
@@ -138,64 +88,7 @@ export function Navbar() {
           {user ? (
             <>
               {/* Notifications Bell */}
-              <div className="relative">
-                <button
-                  onClick={() => setNotifOpen((prev) => !prev)}
-                  className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 hover:text-teal-700 transition"
-                  aria-label={t.nav.notifications}
-                >
-                  <Bell className="h-5 w-5" />
-                  {unreadNotifications > 0 && (
-                    <span className="absolute -top-1 -end-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white">
-                      {unreadNotifications}
-                    </span>
-                  )}
-                </button>
-
-                {notifOpen && (
-                  <div className="absolute end-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
-                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                      <span className="font-bold text-sm text-slate-900">{t.nav.notifications}</span>
-                      <button
-                        onClick={markAllRead}
-                        className="text-xs font-semibold text-teal-700 hover:underline"
-                      >
-                        {lang === "ar" ? "تحديد الكل كمقروء" : lang === "fr" ? "Tout lire" : "Mark all read"}
-                      </button>
-                      </div>
-                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                      {notifications.length === 0 ? (
-                        <p className="p-6 text-center text-sm text-slate-500">
-                          {lang === "ar" ? "لا توجد إشعارات حالياً" : "No notifications"}
-                        </p>
-                      ) : (
-                        notifications.map((n) => (
-                          <button
-                            key={n.id}
-                            onClick={async () => {
-                              setNotifOpen(false);
-                              if (!n.isRead) await markAsRead(n.id);
-                              if (n.link && n.link !== "#") {
-                                window.location.href = n.link;
-                              }
-                            }}
-                            className={`block w-full text-start px-4 py-3 hover:bg-slate-50 transition ${
-                              n.isRead ? "bg-white" : "bg-teal-50/50"
-                            }`}
-                          >
-                            <p className="text-sm font-bold text-slate-900">
-                              {lang === "fr" ? n.titleFr : lang === "en" ? n.titleEn : n.titleAr}
-                            </p>
-                            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                              {lang === "fr" ? n.bodyFr : lang === "en" ? n.bodyEn : n.bodyAr}
-                            </p>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <NotificationsBell />
 
               {user.role === "OWNER" && (
                 <Link
