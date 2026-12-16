@@ -31,3 +31,5 @@ yarn-debug.log*
 /freebuff-sites-build/
 /.open-next/
 /.wrangler/
+
+.env*
