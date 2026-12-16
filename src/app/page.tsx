@@ -99,7 +99,7 @@ export default function HomePage() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-teal-900 via-teal-800 to-emerald-900 text-white">
+      <section className="relative overflow-hidden bg-gradient-to-b from-teal-900 via-teal-800 to-emerald-900 text-white dark:from-[#081827] dark:via-[#0b2331] dark:to-[#071a21]">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_top_right,#ffffff,transparent_60%)]" />
         <div className="relative mx-auto max-w-7xl px-4 pt-12 pb-20 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
