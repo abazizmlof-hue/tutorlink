@@ -47,10 +47,11 @@ export async function GET(
     const isOwnerOrSelf =
       sessionUser?.role === UserRole.OWNER || sessionUser?.id === teacher.userId;
 
+    const isTrialActive = Boolean(teacher.trialEndsAt && teacher.trialEndsAt > now);
     const isPubliclyActive =
       teacher.isSearchVisible &&
       teacher.user.status === "ACTIVE" &&
-      teacher.subscriptions.length > 0;
+      (teacher.subscriptions.length > 0 || isTrialActive);
 
     if (!isPubliclyActive && !isOwnerOrSelf) {
       return NextResponse.json(

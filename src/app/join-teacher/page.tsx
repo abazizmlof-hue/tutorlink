@@ -9,9 +9,17 @@ import { MetaLevel, MetaSubject, MetaWilaya } from "@/components/SearchBar";
 import { pickName } from "@/lib/i18n";
 import { compressImage } from "@/lib/image-compress";
 import {
+  FREE_OFFER_END_DATE,
+  FREE_OFFER_START_DATE,
+  FREE_OFFER_TRIAL_DAYS,
+  getFreeOfferDaysLeft,
+  isFreeOfferActive,
+} from "@/lib/free-offer";
+import {
   CheckCircle2,
   Clock,
   CreditCard,
+  GraduationCap,
   Phone,
   Sparkles,
   Upload,
@@ -34,6 +42,7 @@ interface MyRequest {
   id: string;
   planType: string;
   amount: number;
+  isFreeTrial?: boolean;
   status: "PENDING" | "APPROVED" | "REJECTED";
   ownerNote: string;
   createdAt: string;
@@ -41,7 +50,8 @@ interface MyRequest {
 
 export default function JoinTeacherPage() {
   const { lang, user, notifySuccess, notifyError } = useApp();
-  const [selectedPlan, setSelectedPlan] = useState<"MONTHLY" | "YEARLY" | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<"MONTHLY" | "YEARLY" | "FREE" | null>(null);
+  const [offer, setOffer] = useState({ active: false, daysLeft: 0 });
   const [settings, setSettings] = useState<SettingsInfo | null>(null);
   const [wilayas, setWilayas] = useState<MetaWilaya[]>([]);
   const [subjects, setSubjects] = useState<MetaSubject[]>([]);
@@ -85,6 +95,15 @@ export default function JoinTeacherPage() {
   }, [user]);
 
   useEffect(() => {
+    const now = new Date();
+    const active = isFreeOfferActive(now);
+    setOffer({ active, daysLeft: getFreeOfferDaysLeft(now) });
+    if (active && new URLSearchParams(window.location.search).get("free") === "1") {
+      setSelectedPlan("FREE");
+    }
+  }, []);
+
+  useEffect(() => {
     if (user) {
       setFullName((p) => p || user.name);
     }
@@ -115,7 +134,7 @@ export default function JoinTeacherPage() {
     if (id && !schoolYearIds.includes(id)) setSchoolYearIds((p) => [...p, id]);
   };
 
-  const choosePlan = (plan: "MONTHLY" | "YEARLY") => {
+  const choosePlan = (plan: "MONTHLY" | "YEARLY" | "FREE") => {
     setSelectedPlan(plan);
     setTimeout(() => {
       document.getElementById("join-request-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -151,7 +170,7 @@ export default function JoinTeacherPage() {
       notifyError(lang === "ar" ? "اختر مستوى أو سنة دراسية واحدة على الأقل" : "Select at least one level or school year");
       return;
     }
-    if (!proofFile) {
+    if (selectedPlan !== "FREE" && !proofFile) {
       notifyError(
         lang === "ar"
           ? "صورة إثبات الدفع إجبارية. يرجى رفع صورة وصل الدفع."
@@ -169,9 +188,11 @@ export default function JoinTeacherPage() {
       .join(" | ");
     setSubmitting(true);
     try {
+      const isFree = selectedPlan === "FREE";
       const fd = new FormData();
-      fd.append("planType", selectedPlan);
-      fd.append("requestType", user.role === "TEACHER" ? "RENEWAL" : "NEW_TEACHER");
+      fd.append("planType", isFree ? "MONTHLY" : selectedPlan);
+      fd.append("requestType", isFree ? "NEW_TEACHER" : user.role === "TEACHER" ? "RENEWAL" : "NEW_TEACHER");
+      fd.append("freeTrial", isFree ? "true" : "false");
       fd.append("fullName", fullName);
       fd.append("phone", phone);
       fd.append("wilayaId", wilayaId);
@@ -180,10 +201,12 @@ export default function JoinTeacherPage() {
       fd.append("subjectIds", JSON.stringify(subjectIds));
       fd.append("schoolYearIds", JSON.stringify(schoolYearIds));
       fd.append("bio", bio);
-      fd.append("paymentMethod", paymentMethod);
-      fd.append("referenceCode", referenceCode);
-      fd.append("paymentNote", paymentNote);
-      fd.append("proofFile", proofFile);
+      if (!isFree) {
+        fd.append("paymentMethod", paymentMethod);
+        fd.append("referenceCode", referenceCode);
+        fd.append("paymentNote", paymentNote);
+        if (proofFile) fd.append("proofFile", proofFile);
+      }
 
       const res = await fetch("/api/teacher-requests", {
         method: "POST",
@@ -224,6 +247,63 @@ export default function JoinTeacherPage() {
               : "Choose your plan, send your manual payment proof, and the Owner will activate your teacher dashboard."}
           </p>
         </div>
+
+        {/* Free Offer */}
+        {offer.active && (
+          <div
+            id="free-offer"
+            className="max-w-4xl mx-auto rounded-3xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 p-6 sm:p-8 text-center space-y-4 scroll-mt-24"
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1 text-xs font-extrabold text-white">
+              <Sparkles className="h-3.5 w-3.5" />
+              {lang === "ar" ? "عرض خاص" : lang === "fr" ? "Offre spéciale" : "Special Offer"}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-emerald-950">
+              {lang === "ar"
+                ? "انضم كأستاذ مجاناً"
+                : lang === "fr"
+                  ? "Devenez enseignant gratuitement"
+                  : "Join as a Teacher for Free"}
+            </h2>
+            <p className="text-sm text-emerald-900 max-w-xl mx-auto">
+              {lang === "ar"
+                ? `تجربة مجانية لمدة ${FREE_OFFER_TRIAL_DAYS} يوم كاملة بدون أي دفع. بعد انتهاء التجربة يختفي ملفك تلقائياً ما لم تشترك.`
+                : `Free ${FREE_OFFER_TRIAL_DAYS}-day trial with no payment. Your profile hides automatically after the trial unless you subscribe.`}
+            </p>
+            <button
+              type="button"
+              onClick={() => choosePlan("FREE")}
+              className={`inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-extrabold shadow-md transition cursor-pointer ${
+                selectedPlan === "FREE"
+                  ? "bg-emerald-700 text-white"
+                  : "bg-emerald-600 text-white hover:bg-emerald-700"
+              }`}
+            >
+              <GraduationCap className="h-5 w-5" />
+              {selectedPlan === "FREE"
+                ? lang === "ar"
+                  ? "العرض المجاني مختار"
+                  : "Free Offer Selected"
+                : lang === "ar"
+                  ? "انضم كأستاذ مجاناً"
+                  : "Join as a Teacher for Free"}
+            </button>
+            <p className="text-xs font-bold text-emerald-800">
+              {lang === "ar"
+                ? `بداية العرض: ${FREE_OFFER_START_DATE} · نهاية العرض: ${FREE_OFFER_END_DATE}`
+                : `Offer start: ${FREE_OFFER_START_DATE} · Offer end: ${FREE_OFFER_END_DATE}`}
+            </p>
+            {selectedPlan === "FREE" && (
+              <p className="inline-block rounded-xl bg-amber-100 border border-amber-300 px-4 py-2 text-sm font-extrabold text-amber-900">
+                {lang === "ar"
+                  ? `باقي ${offer.daysLeft} يوم على نهاية العرض`
+                  : lang === "fr"
+                    ? `${offer.daysLeft} jours restants avant la fin de l'offre`
+                    : `${offer.daysLeft} days left in the offer`}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Plans Comparison */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 max-w-4xl mx-auto">
@@ -361,29 +441,55 @@ export default function JoinTeacherPage() {
           <div className="lg:col-span-2 rounded-3xl border border-slate-200 bg-white p-6 space-y-5 h-fit">
             <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-teal-700" />
-              {lang === "ar" ? "تعليمات الدفع اليدوي" : "Manual Payment Instructions"}
+              {selectedPlan === "FREE"
+                ? lang === "ar"
+                  ? "الانضمام المجاني"
+                  : "Free Join"
+                : lang === "ar"
+                  ? "تعليمات الدفع اليدوي"
+                  : "Manual Payment Instructions"}
             </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {lang === "fr"
-                ? settings?.paymentInstructionsFr
-                : lang === "en"
-                  ? settings?.paymentInstructionsEn
-                  : settings?.paymentInstructionsAr}
-            </p>
+            {selectedPlan === "FREE" ? (
+              <div className="rounded-xl bg-emerald-50 p-4 border border-emerald-200 space-y-2 text-sm text-emerald-900">
+                <p className="font-bold flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4" />
+                  {lang === "ar"
+                    ? `باقي ${offer.daysLeft} يوم على نهاية العرض`
+                    : `${offer.daysLeft} days left in the offer`}
+                </p>
+                <p>
+                  {lang === "ar"
+                    ? `لا حاجة لوصل الدفع. بعد موافقة الإدارة تحصل على ${FREE_OFFER_TRIAL_DAYS} يوم تجربة مجانية، ثم يختفي ملفك تلقائياً ما لم تشترك.`
+                    : `No payment receipt needed. After owner approval you get a ${FREE_OFFER_TRIAL_DAYS}-day free trial, then your profile hides automatically unless you subscribe.`}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-600 leading-relaxed">
+                {lang === "fr"
+                  ? settings?.paymentInstructionsFr
+                  : lang === "en"
+                    ? settings?.paymentInstructionsEn
+                    : settings?.paymentInstructionsAr}
+              </p>
+            )}
 
             <div className="space-y-3 text-sm">
-              <div className="rounded-xl bg-slate-50 p-3 border border-slate-200">
-                <p className="text-xs font-bold text-slate-500">BaridiMob (RIP)</p>
-                <p className="font-mono font-bold text-slate-900 mt-0.5" dir="ltr">
-                  {settings?.baridiMobRip || "00799999001234567890"}
-                </p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-3 border border-slate-200">
-                <p className="text-xs font-bold text-slate-500">CCP</p>
-                <p className="font-mono font-bold text-slate-900 mt-0.5" dir="ltr">
-                  {settings?.ccpAccount || "00799999 0012345678 90"}
-                </p>
-              </div>
+              {selectedPlan !== "FREE" && (
+                <>
+                  <div className="rounded-xl bg-slate-50 p-3 border border-slate-200">
+                    <p className="text-xs font-bold text-slate-500">BaridiMob (RIP)</p>
+                    <p className="font-mono font-bold text-slate-900 mt-0.5" dir="ltr">
+                      {settings?.baridiMobRip || "00799999001234567890"}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3 border border-slate-200">
+                    <p className="text-xs font-bold text-slate-500">CCP</p>
+                    <p className="font-mono font-bold text-slate-900 mt-0.5" dir="ltr">
+                      {settings?.ccpAccount || "00799999 0012345678 90"}
+                    </p>
+                  </div>
+                </>
+              )}
               <div className="rounded-xl bg-teal-50 p-3 border border-teal-100 space-y-1">
                 <p className="text-xs font-bold text-teal-800 flex items-center gap-1.5">
                   <Phone className="h-3.5 w-3.5" />
@@ -408,14 +514,11 @@ export default function JoinTeacherPage() {
                   >
                     <div>
                       <p className="font-bold text-slate-900">
-                        {r.planType === "YEARLY"
+                        {r.isFreeTrial
                           ? lang === "ar"
-                            ? "سنوي"
-                            : "Yearly"
-                          : lang === "ar"
-                            ? "شهري"
-                            : "Monthly"}{" "}
-                        (${r.amount})
+                            ? `تجربة مجانية (${FREE_OFFER_TRIAL_DAYS} يوم)`
+                            : `Free trial (${FREE_OFFER_TRIAL_DAYS} days)`
+                          : `${r.planType === "YEARLY" ? (lang === "ar" ? "سنوي" : "Yearly") : lang === "ar" ? "شهري" : "Monthly"} ($${r.amount})`}
                       </p>
                       {r.ownerNote && <p className="text-slate-500 mt-0.5">{r.ownerNote}</p>}
                     </div>
@@ -443,9 +546,13 @@ export default function JoinTeacherPage() {
             </h3>
             <p className="text-xs text-slate-500 mb-5 flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-amber-600" />
-              {lang === "ar"
-                ? "عبّي المعلومات وارفع إثبات الدفع. نفعّل حسابك بعد التحقق."
-                : "Fill the form and upload your proof. We activate your account after verification."}
+              {selectedPlan === "FREE"
+                ? lang === "ar"
+                  ? `عبّي المعلومات فقط. نفعّل حسابك المجاني (${FREE_OFFER_TRIAL_DAYS} يوم) بعد التحقق.`
+                  : `Fill the form only. We activate your free ${FREE_OFFER_TRIAL_DAYS}-day account after verification.`
+                : lang === "ar"
+                  ? "عبّي المعلومات وارفع إثبات الدفع. نفعّل حسابك بعد التحقق."
+                  : "Fill the form and upload your proof. We activate your account after verification."}
             </p>
 
             {!user ? (
@@ -637,6 +744,7 @@ export default function JoinTeacherPage() {
 
                 </div>
 
+                {selectedPlan !== "FREE" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -689,6 +797,7 @@ export default function JoinTeacherPage() {
                     )}
                   </div>
                 </div>
+                )}
 
                 <button
                   disabled={submitting}
@@ -697,9 +806,13 @@ export default function JoinTeacherPage() {
                 >
                   {submitting
                     ? "..."
-                    : lang === "ar"
-                      ? `إرسال طلب الاشتراك (${selectedPlan === "YEARLY" ? `$${yearlyPrice}` : `$${monthlyPrice}`})`
-                      : `Submit Request (${selectedPlan === "YEARLY" ? `$${yearlyPrice}` : `$${monthlyPrice}`})`}
+                    : selectedPlan === "FREE"
+                      ? lang === "ar"
+                        ? `إرسال طلب الانضمام المجاني (${FREE_OFFER_TRIAL_DAYS} يوم)`
+                        : `Submit Free Join Request (${FREE_OFFER_TRIAL_DAYS} days)`
+                      : lang === "ar"
+                        ? `إرسال طلب الاشتراك (${selectedPlan === "YEARLY" ? `$${yearlyPrice}` : `$${monthlyPrice}`})`
+                        : `Submit Request (${selectedPlan === "YEARLY" ? `$${yearlyPrice}` : `$${monthlyPrice}`})`}
                 </button>
               </form>
             )}

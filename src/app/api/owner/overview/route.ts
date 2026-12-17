@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
 import { syncExpiredSubscriptions } from "@/lib/subscriptions";
+import { publicTeacherWhere } from "@/lib/teacher-visibility";
 import { PaymentStatus, PlanType, RequestStatus, SubscriptionStatus, UserRole } from "@prisma/client";
 
 export async function GET() {
@@ -26,16 +27,13 @@ export async function GET() {
       notifications,
     ] = await Promise.all([
       prisma.teacherProfile.count(),
+      prisma.teacherProfile.count({ where: publicTeacherWhere(now) }),
       prisma.teacherProfile.count({
         where: {
-          isSearchVisible: true,
-          user: { status: "ACTIVE" },
-          subscriptions: { some: { status: SubscriptionStatus.ACTIVE, endDate: { gt: now } } },
-        },
-      }),
-      prisma.teacherProfile.count({
-        where: {
-          subscriptions: { none: { status: SubscriptionStatus.ACTIVE, endDate: { gt: now } } },
+          AND: [
+            { subscriptions: { none: { status: SubscriptionStatus.ACTIVE, endDate: { gt: now } } } },
+            { OR: [{ trialEndsAt: null }, { trialEndsAt: { lte: now } }] },
+          ],
         },
       }),
       prisma.teacherRequest.count({ where: { status: RequestStatus.PENDING } }),

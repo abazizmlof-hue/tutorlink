@@ -10,6 +10,13 @@ import { useApp } from "@/components/AppProviders";
 import { getSubjectVisual } from "@/components/SubjectIcon";
 import { pickName } from "@/lib/i18n";
 import {
+  FREE_OFFER_END_DATE,
+  FREE_OFFER_START_DATE,
+  FREE_OFFER_TRIAL_DAYS,
+  getFreeOfferDaysLeft,
+  isFreeOfferActive,
+} from "@/lib/free-offer";
+import {
   Award,
   CalendarClock,
   CheckCircle2,
@@ -28,6 +35,12 @@ export default function HomePage() {
   const [featuredTeachers, setFeaturedTeachers] = useState<TeacherCardData[]>([]);
   const [pricing, setPricing] = useState({ monthly: 14.99, yearly: 169.88 });
   const [loading, setLoading] = useState(true);
+  const [offer, setOffer] = useState({ active: false, daysLeft: 0 });
+
+  useEffect(() => {
+    const now = new Date();
+    setOffer({ active: isFreeOfferActive(now), daysLeft: getFreeOfferDaysLeft(now) });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -127,7 +140,29 @@ export default function HomePage() {
                 <GraduationCap className="h-4 w-4" />
                 {t.hero.ctaJoin}
               </Link>
+              {offer.active && (
+                <Link
+                  href="/join-teacher?free=1"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-6 py-3 text-sm font-extrabold text-slate-900 shadow-md hover:bg-emerald-300 transition"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {lang === "ar"
+                    ? "انضم كأستاذ مجاناً"
+                    : lang === "fr"
+                      ? "Devenir enseignant gratuitement"
+                      : "Join as a Teacher for Free"}
+                </Link>
+              )}
             </div>
+            {offer.active && (
+              <p className="mt-4 text-xs font-bold text-emerald-200">
+                {lang === "ar"
+                  ? `تجربة مجانية ${FREE_OFFER_TRIAL_DAYS} يوم · بداية العرض: ${FREE_OFFER_START_DATE} · نهاية العرض: ${FREE_OFFER_END_DATE} · باقي ${offer.daysLeft} يوم`
+                  : lang === "fr"
+                    ? `Essai gratuit de ${FREE_OFFER_TRIAL_DAYS} jours · du ${FREE_OFFER_START_DATE} au ${FREE_OFFER_END_DATE} · ${offer.daysLeft} jours restants`
+                    : `Free ${FREE_OFFER_TRIAL_DAYS}-day trial · ${FREE_OFFER_START_DATE} to ${FREE_OFFER_END_DATE} · ${offer.daysLeft} days left`}
+              </p>
+            )}
           </div>
 
           {/* Search Bar overlapping hero */}
@@ -295,7 +330,27 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="flex lg:justify-end">
+            <div className="flex flex-col items-start gap-3 lg:items-end">
+              {offer.active && (
+                <>
+                  <Link
+                    href="/join-teacher?free=1"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-8 py-4 text-base font-extrabold text-slate-900 shadow-lg hover:bg-emerald-300 transition"
+                  >
+                    <Sparkles className="h-5 w-5" />
+                    {lang === "ar"
+                      ? "انضم كأستاذ مجاناً"
+                      : lang === "fr"
+                        ? "Devenir enseignant gratuitement"
+                        : "Join as a Teacher for Free"}
+                  </Link>
+                  <p className="text-xs font-bold text-emerald-200">
+                    {lang === "ar"
+                      ? `بداية العرض: ${FREE_OFFER_START_DATE} · نهاية العرض: ${FREE_OFFER_END_DATE} · باقي ${offer.daysLeft} يوم`
+                      : `Offer start: ${FREE_OFFER_START_DATE} · Offer end: ${FREE_OFFER_END_DATE} · ${offer.daysLeft} days left`}
+                  </p>
+                </>
+              )}
               <Link
                 href="/join-teacher"
                 className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-8 py-4 text-base font-extrabold text-slate-900 shadow-lg hover:bg-amber-300 transition"

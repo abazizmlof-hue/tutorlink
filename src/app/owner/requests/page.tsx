@@ -17,6 +17,7 @@ interface TeacherReqItem {
   paymentMethod: string;
   paymentProofUrl?: string | null;
   paymentNote: string;
+  isFreeTrial?: boolean;
   status: "PENDING" | "APPROVED" | "REJECTED";
   ownerNote: string;
   createdAt: string;
@@ -90,7 +91,11 @@ export default function OwnerRequestsPage() {
                     <p className="text-xs text-slate-500">{r.user.email}</p>
                   </td>
                   <td className="py-3 px-4 text-xs font-bold">
-                    {r.planType} ({r.requestType === "RENEWAL" ? (lang === "ar" ? "تجديد" : "Renewal") : lang === "ar" ? "جديد" : "New"})
+                    {r.isFreeTrial
+                      ? lang === "ar"
+                        ? "تجربة مجانية"
+                        : "Free Trial"
+                      : `${r.planType} (${r.requestType === "RENEWAL" ? (lang === "ar" ? "تجديد" : "Renewal") : lang === "ar" ? "جديد" : "New"})`}
                   </td>
                   <td className="py-3 px-4 font-extrabold text-slate-900">${r.amount}</td>
                   <td className="py-3 px-4 text-xs text-slate-500">
@@ -100,7 +105,9 @@ export default function OwnerRequestsPage() {
                     {r.paymentProofUrl ? (
                       <span className="text-teal-700 font-bold">مرفق صورة</span>
                     ) : (
-                      <span className="text-slate-400">{r.paymentMethod}</span>
+                      <span className="text-slate-400">
+                        {r.isFreeTrial ? (lang === "ar" ? "بدون دفع" : "No payment") : r.paymentMethod}
+                      </span>
                     )}
                   </td>
                   <td className="py-3 px-4">
@@ -165,7 +172,7 @@ export default function OwnerRequestsPage() {
               <p><strong>{lang === "ar" ? "الهاتف:" : "Phone:"}</strong> {selected.phone}</p>
               <p><strong>{lang === "ar" ? "الموقع:" : "Location:"}</strong> {selected.wilaya?.nameAr} - {selected.commune?.nameAr}</p>
               <p><strong>{lang === "ar" ? "المواد:" : "Subjects:"}</strong> {selected.subjectsSummary}</p>
-              <p><strong>{lang === "ar" ? "الخطة والمبلغ:" : "Plan:"}</strong> {selected.planType} (${selected.amount})</p>
+              <p><strong>{lang === "ar" ? "الخطة والمبلغ:" : "Plan:"}</strong> {selected.isFreeTrial ? (lang === "ar" ? `تجربة مجانية ${25} يوم ($0)` : `Free 25-day trial ($0)`) : `${selected.planType} ($${selected.amount})`}</p>
               <p><strong>{lang === "ar" ? "وسيلة الدفع:" : "Method:"}</strong> {selected.paymentMethod} {selected.payment?.referenceCode ? `(${selected.payment.referenceCode})` : ""}</p>
               {selected.paymentNote && <p><strong>{lang === "ar" ? "ملاحظة الدفع:" : "Note:"}</strong> {selected.paymentNote}</p>}
               {selected.paymentProofUrl && (

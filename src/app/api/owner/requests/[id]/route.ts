@@ -4,6 +4,7 @@ import { requireOwner, AuthError } from "@/lib/auth";
 import { createNotification, notifyOwners } from "@/lib/notifications";
 import { applyRequestToProfile } from "@/lib/teacher-request";
 import { addDays, PLAN_DURATION_DAYS } from "@/lib/subscriptions";
+import { FREE_OFFER_TRIAL_DAYS } from "@/lib/free-offer";
 import { PaymentStatus, RequestStatus, SubscriptionStatus, UserRole } from "@prisma/client";
 
 export async function PATCH(
@@ -91,6 +92,10 @@ export async function PATCH(
         where: { userId: requestRecord.userId },
       });
 
+      const trialEndsAt = requestRecord.isFreeTrial
+        ? addDays(now, FREE_OFFER_TRIAL_DAYS)
+        : null;
+
       if (!teacherProfile) {
         teacherProfile = await tx.teacherProfile.create({
           data: {
@@ -102,16 +107,21 @@ export async function PATCH(
             wilayaId: requestRecord.wilayaId,
             communeId: requestRecord.communeId,
             isSearchVisible: true,
+            trialEndsAt,
           },
         });
       } else {
         teacherProfile = await tx.teacherProfile.update({
           where: { id: teacherProfile.id },
-          data: { isSearchVisible: true },
+          data: { isSearchVisible: true, ...(trialEndsAt ? { trialEndsAt } : {}) },
         });
       }
 
       await applyRequestToProfile(tx, teacherProfile.id, requestRecord);
+
+      if (requestRecord.isFreeTrial) {
+        return { teacherProfile, subscription: null };
+      }
 
       // If teacher already has an active sub extending into future, start from that endDate
       const currentActive = await tx.subscription.findFirst({
@@ -161,9 +171,15 @@ export async function PATCH(
       titleAr: "تم تفعيل حساب الأستاذ بنجاح!",
       titleFr: "Votre compte enseignant est activé !",
       titleEn: "Your Teacher Account is Activated!",
-      bodyAr: "مبروك! تمت الموافقة على دفعك وتفعيل اشتراكك. يمكنك الآن إعداد ملفك الشخصي ونشر جدول حصصك.",
-      bodyFr: "Votre paiement a été vérifié. Vous pouvez maintenant configurer votre profil et emploi du temps.",
-      bodyEn: "Your payment is verified and your teacher dashboard is now unlocked.",
+      bodyAr: requestRecord.isFreeTrial
+        ? `مبروك! تم تفعيل حسابك المجاني لمدة ${FREE_OFFER_TRIAL_DAYS} يوم. يمكنك الآن إعداد ملفك الشخصي ونشر جدول حصصك.`
+        : "مبروك! تمت الموافقة على دفعك وتفعيل اشتراكك. يمكنك الآن إعداد ملفك الشخصي ونشر جدول حصصك.",
+      bodyFr: requestRecord.isFreeTrial
+        ? `Félicitations ! Votre essai gratuit de ${FREE_OFFER_TRIAL_DAYS} jours est activé.`
+        : "Votre paiement a été vérifié. Vous pouvez maintenant configurer votre profil et emploi du temps.",
+      bodyEn: requestRecord.isFreeTrial
+        ? `Congratulations! Your ${FREE_OFFER_TRIAL_DAYS}-day free trial is active.`
+        : "Your payment is verified and your teacher dashboard is now unlocked.",
       link: "/teacher",
     });
 
@@ -173,9 +189,15 @@ export async function PATCH(
       titleAr: isRenewal ? "تم تجديد اشتراك أستاذ" : "تم تفعيل اشتراك أستاذ",
       titleFr: isRenewal ? "Abonnement enseignant renouvelé" : "Abonnement enseignant activé",
       titleEn: isRenewal ? "Teacher subscription renewed" : "Teacher subscription activated",
-      bodyAr: `${isRenewal ? "جدّد" : "فعّل"} الأستاذ ${requestRecord.fullName} اشتراكه حتى ${result.subscription.endDate.toLocaleDateString("ar-DZ")}.`,
-      bodyFr: `L'abonnement de ${requestRecord.fullName} est actif jusqu'au ${result.subscription.endDate.toLocaleDateString("fr-DZ")}.`,
-      bodyEn: `${requestRecord.fullName}'s subscription is active until ${result.subscription.endDate.toLocaleDateString("en-GB")}.`,
+      bodyAr: requestRecord.isFreeTrial
+        ? `تم تفعيل التجربة المجانية للأستاذ ${requestRecord.fullName} لمدة ${FREE_OFFER_TRIAL_DAYS} يوم حتى ${result.teacherProfile.trialEndsAt?.toLocaleDateString("ar-DZ")}.`
+        : `${isRenewal ? "جدّد" : "فعّل"} الأستاذ ${requestRecord.fullName} اشتراكه حتى ${result.subscription?.endDate.toLocaleDateString("ar-DZ")}.`,
+      bodyFr: requestRecord.isFreeTrial
+        ? `Essai gratuit de ${FREE_OFFER_TRIAL_DAYS} jours activé pour ${requestRecord.fullName}.`
+        : `L'abonnement de ${requestRecord.fullName} est actif jusqu'au ${result.subscription?.endDate.toLocaleDateString("fr-DZ")}.`,
+      bodyEn: requestRecord.isFreeTrial
+        ? `${FREE_OFFER_TRIAL_DAYS}-day free trial activated for ${requestRecord.fullName}.`
+        : `${requestRecord.fullName}'s subscription is active until ${result.subscription?.endDate.toLocaleDateString("en-GB")}.`,
       link: "/owner/subscriptions",
     });
 

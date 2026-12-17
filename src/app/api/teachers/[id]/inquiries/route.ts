@@ -26,12 +26,29 @@ export async function POST(
     // No account needed: the person may submit as a guest.
     const sessionUser = await getSessionUser();
 
+    const now = new Date();
     const teacher = await prisma.teacherProfile.findUnique({
       where: { id: teacherId },
-      select: { id: true, userId: true, fullName: true, isSearchVisible: true },
+      select: {
+        id: true,
+        userId: true,
+        fullName: true,
+        isSearchVisible: true,
+        trialEndsAt: true,
+        subscriptions: {
+          where: { status: "ACTIVE", endDate: { gt: now } },
+          select: { id: true },
+          take: 1,
+        },
+      },
     });
 
-    if (!teacher || !teacher.isSearchVisible) {
+    const isAvailable =
+      teacher &&
+      teacher.isSearchVisible &&
+      (teacher.subscriptions.length > 0 || Boolean(teacher.trialEndsAt && teacher.trialEndsAt > now));
+
+    if (!teacher || !isAvailable) {
       return NextResponse.json({ error: "الأستاذ غير متاح لاستقبال التقديمات" }, { status: 404 });
     }
 

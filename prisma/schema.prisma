@@ -240,6 +240,7 @@ model TeacherProfile {
   commune              Commune?           @relation(fields: [communeId], references: [id])
   isFeatured           Boolean            @default(false)
   isSearchVisible      Boolean            @default(false)
+  trialEndsAt          DateTime?
   profileViews         Int                @default(0)
   averageRating        Float              @default(0)
   totalReviews         Int                @default(0)
@@ -319,6 +320,7 @@ model TeacherRequest {
   paymentMethod   String        @default("BaridiMob")
   paymentProofUrl String?
   paymentNote     String        @default("")
+  isFreeTrial     Boolean       @default(false)
   status          RequestStatus @default(PENDING)
   ownerNote       String        @default("")
   reviewedAt      DateTime?

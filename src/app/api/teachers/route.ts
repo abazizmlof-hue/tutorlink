@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { syncExpiredSubscriptions } from "@/lib/subscriptions";
-import { Prisma, SubscriptionStatus, TeachingMode, UserStatus } from "@prisma/client";
+import { publicTeacherWhere } from "@/lib/teacher-visibility";
+import { Prisma, TeachingMode } from "@prisma/client";
 
 export async function GET(req: Request) {
   try {
@@ -20,14 +21,7 @@ export async function GET(req: Request) {
     const now = new Date();
 
     const where: Prisma.TeacherProfileWhereInput = {
-      isSearchVisible: true,
-      user: { status: UserStatus.ACTIVE },
-      subscriptions: {
-        some: {
-          status: SubscriptionStatus.ACTIVE,
-          endDate: { gt: now },
-        },
-      },
+      AND: [publicTeacherWhere(now)],
     };
 
     if (featured) {

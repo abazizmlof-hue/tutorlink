@@ -4,7 +4,8 @@ import { requireAuth, AuthError } from "@/lib/auth";
 import { saveUploadedImage } from "@/lib/uploads";
 import { notifyOwners } from "@/lib/notifications";
 import { parseIdList } from "@/lib/teacher-request";
-import { PlanType, RequestStatus, RequestType, PaymentStatus } from "@prisma/client";
+import { isFreeOfferActive, FREE_OFFER_TRIAL_DAYS } from "@/lib/free-offer";
+import { PlanType, RequestStatus, RequestType, PaymentStatus, UserRole } from "@prisma/client";
 
 export async function GET() {
   try {
@@ -37,6 +38,19 @@ export async function POST(req: Request) {
     const requestTypeRaw = String(formData.get("requestType") || "NEW_TEACHER").toUpperCase();
     const requestType =
       requestTypeRaw === "RENEWAL" ? RequestType.RENEWAL : RequestType.NEW_TEACHER;
+
+    const isFreeTrial = String(formData.get("freeTrial") || "") === "true";
+    if (isFreeTrial) {
+      if (!isFreeOfferActive()) {
+        return NextResponse.json({ error: "انتهى عرض الانضمام المجاني" }, { status: 400 });
+      }
+      if (user.teacherProfile || user.role === UserRole.TEACHER) {
+        return NextResponse.json(
+          { error: "عرض الانضمام المجاني مخصص للأساتذة الجدد فقط" },
+          { status: 400 }
+        );
+      }
+    }
 
     let fullName = String(formData.get("fullName") || user.name).trim();
     let phone = String(formData.get("phone") || "").trim();
@@ -86,7 +100,9 @@ export async function POST(req: Request) {
         .filter(Boolean)
         .join(" | ");
     }
-    const paymentMethod = String(formData.get("paymentMethod") || "BaridiMob").trim();
+    const paymentMethod = isFreeTrial
+      ? "Free Trial"
+      : String(formData.get("paymentMethod") || "BaridiMob").trim();
     const paymentNote = String(formData.get("paymentNote") || "").trim();
     const referenceCode = String(formData.get("referenceCode") || "").trim();
     const proofFile = formData.get("proofFile");
@@ -109,27 +125,29 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!(proofFile instanceof File) || proofFile.size === 0) {
-      return NextResponse.json(
-        { error: "صورة إثبات الدفع إجبارية. يرجى رفع صورة وصل الدفع." },
-        { status: 400 }
-      );
-    }
-
-    let paymentProofUrl: string;
-    try {
-      paymentProofUrl = await saveUploadedImage(proofFile, "proofs");
-    } catch (uploadErr) {
-      const msg =
-        uploadErr instanceof Error && uploadErr.message === "FILE_TOO_LARGE"
-          ? "حجم صورة إثبات الدفع يتجاوز 5 ميغابايت"
-          : "صيغة إثبات الدفع يجب أن تكون صورة (JPG / PNG / WEBP) بحد أقصى 5 ميغابايت";
-      return NextResponse.json({ error: msg }, { status: 400 });
+    let paymentProofUrl: string | null = null;
+    if (!isFreeTrial) {
+      if (!(proofFile instanceof File) || proofFile.size === 0) {
+        return NextResponse.json(
+          { error: "صورة إثبات الدفع إجبارية. يرجى رفع صورة وصل الدفع." },
+          { status: 400 }
+        );
+      }
+      try {
+        paymentProofUrl = await saveUploadedImage(proofFile, "proofs");
+      } catch (uploadErr) {
+        const msg =
+          uploadErr instanceof Error && uploadErr.message === "FILE_TOO_LARGE"
+            ? "حجم صورة إثبات الدفع يتجاوز 5 ميغابايت"
+            : "صيغة إثبات الدفع يجب أن تكون صورة (JPG / PNG / WEBP) بحد أقصى 5 ميغابايت";
+        return NextResponse.json({ error: msg }, { status: 400 });
+      }
     }
 
     const settings = await prisma.platformSetting.findUnique({ where: { id: "default" } });
-    const amount =
-      planType === PlanType.YEARLY
+    const amount = isFreeTrial
+      ? 0
+      : planType === PlanType.YEARLY
         ? (settings?.yearlyPrice ?? 169.88)
         : (settings?.monthlyPrice ?? 14.99);
 
@@ -151,24 +169,27 @@ export async function POST(req: Request) {
           paymentMethod,
           paymentProofUrl,
           paymentNote,
+          isFreeTrial,
           status: RequestStatus.PENDING,
         },
       });
 
-      await tx.payment.create({
-        data: {
-          userId: user.id,
-          teacherId: user.teacherProfile?.id ?? null,
-          requestId: request.id,
-          amount,
-          planType,
-          paymentMethod,
-          proofUrl: paymentProofUrl,
-          referenceCode,
-          status: PaymentStatus.PENDING,
-          notes: paymentNote,
-        },
-      });
+      if (!isFreeTrial) {
+        await tx.payment.create({
+          data: {
+            userId: user.id,
+            teacherId: user.teacherProfile?.id ?? null,
+            requestId: request.id,
+            amount,
+            planType,
+            paymentMethod,
+            proofUrl: paymentProofUrl,
+            referenceCode,
+            status: PaymentStatus.PENDING,
+            notes: paymentNote,
+          },
+        });
+      }
 
       return request;
     });
@@ -185,16 +206,24 @@ export async function POST(req: Request) {
         requestType === RequestType.RENEWAL
           ? "Teacher renewal request"
           : "New teacher join request",
-      bodyAr: `أرسل ${fullName} طلب ${planType === PlanType.YEARLY ? "اشتراك سنوي" : "اشتراك شهري"} بقيمة $${amount} عبر ${paymentMethod}.`,
-      bodyFr: `${fullName} a envoyé une demande (${planType}, $${amount}).`,
-      bodyEn: `${fullName} submitted a ${planType} request ($${amount}) via ${paymentMethod}.`,
+      bodyAr: isFreeTrial
+        ? `أرسل ${fullName} طلب انضمام مجاني (تجربة ${FREE_OFFER_TRIAL_DAYS} يوم).`
+        : `أرسل ${fullName} طلب ${planType === PlanType.YEARLY ? "اشتراك سنوي" : "اشتراك شهري"} بقيمة $${amount} عبر ${paymentMethod}.`,
+      bodyFr: isFreeTrial
+        ? `${fullName} a envoyé une demande d'essai gratuit (${FREE_OFFER_TRIAL_DAYS} jours).`
+        : `${fullName} a envoyé une demande (${planType}, $${amount}).`,
+      bodyEn: isFreeTrial
+        ? `${fullName} submitted a free trial request (${FREE_OFFER_TRIAL_DAYS} days).`
+        : `${fullName} submitted a ${planType} request ($${amount}) via ${paymentMethod}.`,
       link: "/owner/requests",
     });
 
     return NextResponse.json(
       {
         request: created,
-        message: "تم إرسال طلبك وإثبات الدفع بنجاح. سيتم تفعيل حسابك بعد مراجعة الأونر.",
+        message: isFreeTrial
+          ? `تم إرسال طلب الانضمام المجاني بنجاح. سيتم تفعيل حسابك لمدة ${FREE_OFFER_TRIAL_DAYS} يوم بعد مراجعة الأونر.`
+          : "تم إرسال طلبك وإثبات الدفع بنجاح. سيتم تفعيل حسابك بعد مراجعة الأونر.",
       },
       { status: 201 }
     );
