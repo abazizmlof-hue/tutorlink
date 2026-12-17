@@ -16,6 +16,7 @@ function ResetPasswordForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +33,9 @@ function ResetPasswordForm() {
       });
       const data = await res.json();
       if (!res.ok) {
-        notifyError(data.error || "تعذر تعيين كلمة المرور");
+        const msg = data.error || "تعذر تعيين كلمة المرور";
+        setErrorMsg(msg);
+        notifyError(msg);
         return;
       }
       await refreshAuth();
@@ -68,6 +71,11 @@ function ResetPasswordForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMsg && (
+          <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-800">
+            {errorMsg}
+          </p>
+        )}
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">
             {lang === "ar" ? "كلمة المرور الجديدة" : "New password"}

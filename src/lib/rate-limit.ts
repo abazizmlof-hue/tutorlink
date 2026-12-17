@@ -42,12 +42,16 @@ export function getClientIp(req: Request) {
   return req.headers.get("x-real-ip") || "local";
 }
 
-export function tooManyRequests(retryAfterSec: number) {
+export function tooManyRequests(retryAfterSec: number, message?: string) {
+  const minutes = Math.max(1, Math.ceil(retryAfterSec / 60));
   return NextResponse.json(
     {
-      error: "عدد كبير من المحاولات. يرجى الانتظار قليلاً ثم إعادة المحاولة.",
+      error:
+        message ||
+        `عدد كبير من المحاولات. استنى حوالي ${minutes} دقيقة وعاود جرّب.`,
       code: "TOO_MANY_REQUESTS",
       retryAfterSec,
+      retryAfterMinutes: minutes,
     },
     { status: 429, headers: { "Retry-After": String(retryAfterSec) } }
   );

@@ -104,7 +104,6 @@ export async function GET(
         fullName: teacher.fullName,
         avatarUrl: teacher.avatarUrl,
         bio: teacher.bio,
-        yearsOfExperience: teacher.yearsOfExperience,
         phone: teacher.showPhonePublicly ? teacher.phone : null,
         contactEmail: teacher.showPhonePublicly ? teacher.contactEmail : null,
         whatsapp: teacher.showPhonePublicly ? teacher.whatsapp : null,

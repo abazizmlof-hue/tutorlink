@@ -33,7 +33,6 @@ export default function TeacherProfileManagePage() {
 
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
-  const [yearsOfExperience, setYearsOfExperience] = useState(0);
   const [phone, setPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -80,7 +79,6 @@ export default function TeacherProfileManagePage() {
           const prof = p.profile;
           setFullName(prof.fullName || "");
           setBio(prof.bio || "");
-          setYearsOfExperience(prof.yearsOfExperience || 0);
           setPhone(prof.phone || "");
           setContactEmail(prof.contactEmail || "");
           setWhatsapp(prof.whatsapp || "");
@@ -209,7 +207,6 @@ export default function TeacherProfileManagePage() {
       const fd = new FormData();
       fd.append("fullName", fullName);
       fd.append("bio", bio);
-      fd.append("yearsOfExperience", String(yearsOfExperience));
       fd.append("phone", phone);
       fd.append("contactEmail", contactEmail);
       fd.append("whatsapp", whatsapp);
@@ -276,31 +273,16 @@ export default function TeacherProfileManagePage() {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {lang === "ar" ? "الاسم الكامل" : "Full Name"}
-                </label>
-                <input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {lang === "ar" ? "سنوات الخبرة" : "Years of Experience"}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={60}
-                  value={yearsOfExperience}
-                  onChange={(e) => setYearsOfExperience(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {lang === "ar" ? "الاسم الكامل" : "Full Name"}
+              </label>
+              <input
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+              />
             </div>
 
             <div>

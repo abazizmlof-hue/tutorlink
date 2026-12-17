@@ -10,7 +10,6 @@ export interface TeacherCardData {
   fullName: string;
   avatarUrl?: string | null;
   bio: string;
-  yearsOfExperience: number;
   availabilityStatus: string;
   teachingMode: string;
   isFeatured: boolean;

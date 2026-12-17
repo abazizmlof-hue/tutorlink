@@ -145,7 +145,6 @@ export async function PUT(req: Request) {
           fullName,
           ...(avatarUrl ? { avatarUrl } : {}),
           bio: String(data.bio ?? ""),
-          yearsOfExperience: Math.max(0, Math.min(60, Number(data.yearsOfExperience) || 0)),
           phone: String(data.phone ?? ""),
           contactEmail: String(data.contactEmail ?? ""),
           whatsapp: String(data.whatsapp ?? ""),

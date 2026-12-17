@@ -13,6 +13,7 @@ export default function ForgotPasswordPage() {
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState("");
   const [devResetUrl, setDevResetUrl] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,9 +26,14 @@ export default function ForgotPasswordPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        notifyError(data.error || "تعذر إرسال الرابط");
+        const msg =
+          data.error ||
+          (lang === "ar" ? "تعذر إرسال الرابط. عاود جرّب بعد شوية." : "Could not send the link.");
+        setErrorMsg(msg);
+        notifyError(msg);
         return;
       }
+      setErrorMsg("");
       setMessage(data.message || "");
       setDevResetUrl(data.devResetUrl || null);
       setDone(true);
@@ -84,6 +90,11 @@ export default function ForgotPasswordPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {errorMsg && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-800">
+                  {errorMsg}
+                </p>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {lang === "ar" ? "البريد الإلكتروني" : "Email"}

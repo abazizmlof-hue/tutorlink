@@ -74,7 +74,6 @@ export async function GET(req: Request) {
         fullName: true,
         avatarUrl: true,
         bio: true,
-        yearsOfExperience: true,
         availabilityStatus: true,
         teachingMode: true,
         lessonTypes: true,

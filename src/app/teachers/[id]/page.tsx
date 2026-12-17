@@ -36,7 +36,6 @@ interface TeacherDetail {
   fullName: string;
   avatarUrl?: string | null;
   bio: string;
-  yearsOfExperience: number;
   phone: string | null;
   contactEmail: string | null;
   whatsapp: string | null;
@@ -345,13 +344,6 @@ export default function TeacherProfilePage({
                 ) : (
                   <span className="text-slate-400">
                     {lang === "ar" ? "بلا تقييم" : "No reviews yet"}
-                  </span>
-                )}
-                {teacher.yearsOfExperience > 0 && (
-                  <span>
-                    {lang === "ar"
-                      ? `${teacher.yearsOfExperience} سنوات خبرة`
-                      : `${teacher.yearsOfExperience} yrs exp.`}
                   </span>
                 )}
                 {(teacher.wilaya || teacher.commune) && (
