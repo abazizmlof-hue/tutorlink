@@ -4,28 +4,47 @@ interface MailInput {
   html: string;
 }
 
-/** Sends one email through Resend. Returns false when not configured or failed. */
+/** Sends one email through Brevo, or Resend when Brevo is not configured. Returns false on failure. */
 async function sendEmail({ to, subject, html }: MailInput) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || "TutorLink <onboarding@resend.dev>";
+  const brevoKey = process.env.BREVO_API_KEY;
+  const resendKey = process.env.RESEND_API_KEY;
 
-  if (!apiKey) {
-    console.warn(`[email] RESEND_API_KEY is not set. Skipped: ${subject} -> ${to}`);
+  if (!brevoKey && !resendKey) {
+    console.warn(`[email] No email provider configured. Skipped: ${subject} -> ${to}`);
     return false;
   }
 
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ from, to: [to], subject, html }),
-    });
+    const res = brevoKey
+      ? await fetch("https://api.brevo.com/v3/smtp/email", {
+          method: "POST",
+          headers: {
+            "api-key": brevoKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            sender: { name: "TutorLink", email: "abazizmlof@gmail.com" },
+            to: [{ email: to }],
+            subject,
+            htmlContent: html,
+          }),
+        })
+      : await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: process.env.EMAIL_FROM || "TutorLink <onboarding@resend.dev>",
+            to: [to],
+            subject,
+            html,
+          }),
+        });
 
     if (!res.ok) {
-      console.error("[email] Resend error:", res.status, await res.text());
+      console.error("[email] Provider error:", brevoKey ? "brevo" : "resend", res.status, await res.text());
       return false;
     }
     return true;
