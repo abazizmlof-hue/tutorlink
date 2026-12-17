@@ -144,7 +144,6 @@ export default function JoinTeacherPage() {
   const monthlyPrice = settings?.monthlyPrice ?? 14.99;
   const yearlyPrice = settings?.yearlyPrice ?? 169.88;
   const fullYearlyCompare = Number((monthlyPrice * 12).toFixed(2));
-  const savings = Number((fullYearlyCompare - yearlyPrice).toFixed(2));
 
   const features = [
     lang === "ar" ? "إنشاء ملف شخصي احترافي للأستاذ" : "Professional teacher profile",
@@ -368,7 +367,7 @@ export default function JoinTeacherPage() {
             }`}
           >
             <span className="absolute -top-3.5 end-6 rounded-full bg-amber-400 px-3.5 py-1 text-xs font-extrabold text-slate-900 shadow-sm">
-              {lang === "ar" ? `الأكثر توفيراً - وفّر $${savings}` : `Best Value - Save $${savings}`}
+              {lang === "ar" ? "الأكثر شيوعاً" : "Most Popular"}
             </span>
 
             <div className="flex items-center justify-between">
@@ -384,10 +383,6 @@ export default function JoinTeacherPage() {
               <span className="text-sm line-through text-slate-400">${fullYearlyCompare}</span>
               <span className="text-sm text-slate-500">/ {lang === "ar" ? "سنة" : "year"}</span>
             </div>
-            <p className="mt-2 text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-3 py-1.5 inline-block">
-              ${monthlyPrice} × 12 = ${fullYearlyCompare} − ${savings} = ${yearlyPrice}
-            </p>
-
             <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
               {features.map((f, i) => (
                 <li key={i} className="flex items-center gap-2">
@@ -395,14 +390,6 @@ export default function JoinTeacherPage() {
                   <span>{f}</span>
                 </li>
               ))}
-              <li className="flex items-center gap-2 font-bold text-slate-900">
-                <CheckCircle2 className="h-4 w-4 text-amber-600 shrink-0" />
-                <span>
-                  {lang === "ar"
-                    ? `توفير $${savings} مقارنة بالدفع الشهري لمدة سنة`
-                    : `Save $${savings} vs 12 monthly payments`}
-                </span>
-              </li>
             </ul>
 
             <button

@@ -153,7 +153,7 @@ export default function TeacherSubscriptionPage() {
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
                 >
                   <option value="MONTHLY">Monthly ($14.99)</option>
-                  <option value="YEARLY">Yearly ($169.88 - Save $10)</option>
+                  <option value="YEARLY">Yearly ($169.88)</option>
                 </select>
               </div>
               <div>
