@@ -5,7 +5,8 @@ import { TeacherShell } from "@/components/TeacherShell";
 import { useApp } from "@/components/AppProviders";
 import { MetaLevel, MetaSubject, MetaWilaya } from "@/components/SearchBar";
 import { pickName } from "@/lib/i18n";
-import { Save, Upload, Plus, Trash2, Edit2, X, BookOpen } from "lucide-react";
+import { Save, Upload, Plus, Trash2, Edit2, BookOpen } from "lucide-react";
+import { compressImage } from "@/lib/image-compress";
 
 interface SuggestedTopic {
   id: string;
@@ -267,7 +268,10 @@ export default function TeacherProfileManagePage() {
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setAvatarFile(await compressImage(file, 512));
+                  }}
                 />
               </label>
             </div>

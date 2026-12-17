@@ -81,6 +81,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: INVALID_MSG }, { status: 401 });
     }
 
+    if (!user.emailVerifiedAt) {
+      return NextResponse.json(
+        {
+          error: "يجب تفعيل بريدك الإلكتروني أولاً. أدخل كود التحقق المرسل إليك.",
+          code: "EMAIL_NOT_VERIFIED",
+          email,
+        },
+        { status: 403 }
+      );
+    }
+
     if (user.role === UserRole.OWNER) {
       await logLoginAttempt({ ip, email, success: true, reason: "OWNER_LOGIN_OK" });
     }

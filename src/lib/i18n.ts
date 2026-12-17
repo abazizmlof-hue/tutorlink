@@ -1,9 +1,5 @@
 export type Lang = "ar" | "fr" | "en";
 
-export function isRtl(lang: Lang) {
-  return lang === "ar";
-}
-
 export function pickName(
   item: { nameAr: string; nameFr: string; nameEn: string } | null | undefined,
   lang: Lang

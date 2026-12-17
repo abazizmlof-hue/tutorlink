@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { TeacherShell } from "@/components/TeacherShell";
 import { useApp } from "@/components/AppProviders";
 import { Flag, Star } from "lucide-react";

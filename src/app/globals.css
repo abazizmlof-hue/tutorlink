@@ -161,10 +161,83 @@ body {
    Colored buttons keep dark text below (see the "restore" block). */
 
 html.dark .bg-white,
-html.dark [class*="bg-white/"],
+html.dark [class*="bg-white/"] {
+  background-color: #111c2e;
+}
+
+/* Slightly darker than cards so inputs and soft buttons stay visible */
 html.dark .bg-slate-50,
 html.dark [class*="bg-slate-50/"] {
-  background-color: #111c2e;
+  background-color: #0b1524;
+}
+
+/* Dark-mode buttons and hover states: keep every control visible */
+html.dark .bg-slate-800 {
+  background-color: #2b3a55;
+}
+
+html.dark .bg-slate-900 {
+  background-color: #334155;
+}
+
+html.dark .bg-teal-700 {
+  background-color: #0d9488;
+}
+
+html.dark .bg-teal-800 {
+  background-color: #0f766e;
+}
+
+html.dark .bg-rose-600,
+html.dark .bg-rose-700 {
+  background-color: #e11d48;
+}
+
+html.dark .bg-emerald-600,
+html.dark .bg-emerald-700 {
+  background-color: #059669;
+}
+
+html.dark .hover\:bg-teal-800:hover {
+  background-color: #14b8a6;
+}
+
+html.dark .hover\:bg-rose-700:hover {
+  background-color: #f43f5e;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #1b2940;
+}
+
+html.dark .hover\:bg-slate-700:hover {
+  background-color: #263750;
+}
+
+html.dark .hover\:bg-slate-800:hover {
+  background-color: #475569;
+}
+
+html.dark .hover\:bg-teal-100:hover {
+  background-color: rgba(20, 184, 166, 0.28);
+}
+
+html.dark .hover\:bg-emerald-100:hover {
+  background-color: rgba(16, 185, 129, 0.28);
+}
+
+html.dark .hover\:bg-rose-50:hover {
+  background-color: rgba(244, 63, 94, 0.2);
+}
+
+html.dark a:focus-visible,
+html.dark button:focus-visible,
+html.dark select:focus-visible,
+html.dark input:focus-visible,
+html.dark textarea:focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 2px;
 }
 
 /* Translucent header/nav keeps its blur */

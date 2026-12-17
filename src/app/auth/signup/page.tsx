@@ -8,7 +8,7 @@ import { TutorLinkLogo } from "@/components/TutorLinkLogo";
 import { useApp } from "@/components/AppProviders";
 
 export default function SignUpPage() {
-  const { lang, refreshAuth, notifySuccess, notifyError } = useApp();
+  const { lang, notifySuccess, notifyError } = useApp();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,13 +28,13 @@ export default function SignUpPage() {
       if (!res.ok) {
         notifyError(data.error || "تعذر إنشاء الحساب");
       } else {
-        await refreshAuth();
+        if (data.devCode) sessionStorage.setItem("tl_dev_code", data.devCode);
         notifySuccess(
           lang === "ar"
-            ? "تم إنشاء حسابك بنجاح! يمكنك الآن تصفح الأساتذة أو التقديم كأستاذ."
-            : "Account created successfully!"
+            ? data.message || "أرسلنا كود التحقق إلى بريدك الإلكتروني."
+            : "We sent a 6-digit verification code to your email."
         );
-        router.push("/");
+        router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`);
       }
     } finally {
       setLoading(false);

@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { useApp } from "@/components/AppProviders";
 import { MetaLevel, MetaSubject, MetaWilaya } from "@/components/SearchBar";
 import { pickName } from "@/lib/i18n";
+import { compressImage } from "@/lib/image-compress";
 import {
   CheckCircle2,
   Clock,
@@ -54,7 +55,7 @@ export default function JoinTeacherPage() {
   const [subjectIds, setSubjectIds] = useState<string[]>([]);
   const [schoolYearIds, setSchoolYearIds] = useState<string[]>([]);
   const [pickLevelId, setPickLevelId] = useState("");
-  const [bio, setBio] = useState("");
+  const [bio] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("BaridiMob");
   const [referenceCode, setReferenceCode] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
@@ -675,7 +676,10 @@ export default function JoinTeacherPage() {
                         accept="image/jpeg,image/png,image/webp,image/gif"
                         aria-required="true"
                         className="hidden"
-                        onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (file) setProofFile(await compressImage(file, 1280));
+                        }}
                       />
                     </label>
                     {!proofFile && (

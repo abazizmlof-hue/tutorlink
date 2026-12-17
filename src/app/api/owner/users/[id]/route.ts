@@ -27,8 +27,6 @@ export async function PATCH(
       return NextResponse.json({ error: "لا يمكن تعديل حساب الأونر" }, { status: 403 });
     }
 
-    const now = new Date();
-
     if (action === "CHANGE_ROLE") {
       const targetRole = body.role === "TEACHER" ? UserRole.TEACHER : UserRole.NORMAL_USER;
 

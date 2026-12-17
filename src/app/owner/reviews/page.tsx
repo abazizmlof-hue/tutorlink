@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { OwnerShell } from "@/components/OwnerShell";
 import { useApp } from "@/components/AppProviders";
 import { Star, Trash2 } from "lucide-react";

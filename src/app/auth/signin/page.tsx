@@ -44,6 +44,11 @@ function SignInForm() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.code === "EMAIL_NOT_VERIFIED") {
+          notifyError(data.error || "يجب تفعيل بريدك الإلكتروني أولاً");
+          router.push(`/auth/verify-email?email=${encodeURIComponent(data.email || email)}`);
+          return;
+        }
         notifyError(data.error || "بيانات الدخول غير صحيحة");
       } else {
         await refreshAuth();

@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { useApp } from "./AppProviders";
 import { AVAILABILITY_LABELS, pickName, TEACHING_MODE_LABELS } from "@/lib/i18n";

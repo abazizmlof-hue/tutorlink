@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
-import { PaymentStatus } from "@prisma/client";
 
 export async function GET() {
   try {

@@ -1,17 +1,4 @@
-import {
-  PrismaClient,
-  UserRole,
-  PlanType,
-  SubscriptionStatus,
-  PaymentStatus,
-  RequestStatus,
-  AvailabilityStatus,
-  TeachingMode,
-  LessonType,
-  DayOfWeek,
-  SlotBookingStatus,
-  InquiryStatus,
-} from "@prisma/client";
+import { PrismaClient, UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { ALGERIA_WILAYAS } from "../src/data/algeria-locations";
 
@@ -174,12 +161,13 @@ async function main() {
   await prisma.user.upsert({
     where: { email: ownerEmail },
     // Never overwrite the owner's password on re-seed; only the initial create sets it.
-    update: { role: UserRole.OWNER, status: "ACTIVE" },
+    update: { role: UserRole.OWNER, status: "ACTIVE", emailVerifiedAt: new Date() },
     create: {
       name: "صاحب المنصة - TutorLink",
       email: ownerEmail,
       passwordHash: ownerPasswordHash,
       role: UserRole.OWNER,
+      emailVerifiedAt: new Date(),
     },
   });
 

@@ -69,6 +69,7 @@ export async function GET(req: Request) {
           googleId,
           avatarUrl,
           role: UserRole.NORMAL_USER,
+          emailVerifiedAt: new Date(),
         },
       });
 
@@ -92,12 +93,13 @@ export async function GET(req: Request) {
       if (await getActiveBlock("", email)) {
         return NextResponse.redirect(new URL("/auth/signin?error=account_blocked", appUrl));
       }
-      if (!user.googleId || (avatarUrl && !user.avatarUrl)) {
+      if (!user.googleId || (avatarUrl && !user.avatarUrl) || !user.emailVerifiedAt) {
         user = await prisma.user.update({
           where: { id: user.id },
           data: {
             googleId: user.googleId || googleId,
             avatarUrl: user.avatarUrl || avatarUrl,
+            emailVerifiedAt: user.emailVerifiedAt || new Date(),
           },
         });
       }

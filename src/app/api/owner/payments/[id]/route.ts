@@ -30,7 +30,7 @@ export async function PATCH(
         return NextResponse.json({ error: "تم التحقق من هذه الدفعة مسبقاً" }, { status: 400 });
       }
 
-      const result = await prisma.$transaction(async (tx) => {
+      await prisma.$transaction(async (tx) => {
         await tx.payment.update({
           where: { id },
           data: { status: PaymentStatus.VERIFIED, verifiedAt: now },

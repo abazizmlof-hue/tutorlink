@@ -5,6 +5,7 @@ import { TeacherShell } from "@/components/TeacherShell";
 import { useApp } from "@/components/AppProviders";
 import { SUB_STATUS_LABELS } from "@/lib/i18n";
 import { Upload } from "lucide-react";
+import { compressImage } from "@/lib/image-compress";
 
 interface SubData {
   subscriptionSummary: {
@@ -197,7 +198,10 @@ export default function TeacherSubscriptionPage() {
                     accept="image/jpeg,image/png,image/webp,image/gif"
                     aria-required="true"
                     className="hidden"
-                    onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) setProofFile(await compressImage(file, 1280));
+                    }}
                   />
                 </label>
                 {!proofFile && (

@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { OwnerShell } from "@/components/OwnerShell";
 import { useApp } from "@/components/AppProviders";
-import { SUB_STATUS_LABELS, pickName } from "@/lib/i18n";
+import { SUB_STATUS_LABELS } from "@/lib/i18n";
 import { SetDaysControl } from "@/components/SetDaysControl";
-import { Search, Filter, Download, Eye, Edit, Trash2, ShieldCheck, AlertCircle, Clock, DollarSign, Users, CreditCard, Activity } from "lucide-react";
+import { Search, ShieldCheck, DollarSign, Users, CreditCard, Activity } from "lucide-react";
 
 interface UnifiedRow {
   type: "subscription" | "payment" | "user" | "teacher";
