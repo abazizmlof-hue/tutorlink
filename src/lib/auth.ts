@@ -19,31 +19,43 @@ function getSecretKey() {
 export interface SessionPayload {
   userId: string;
   role: UserRole;
+  tv?: number;
   exp?: number;
 }
 
-export async function createSessionToken(userId: string, role: UserRole) {
-  return new SignJWT({ userId, role })
+/** Owner sessions are shorter: 12 hours. Other users: 3 days. */
+export function sessionMaxAge(role: UserRole) {
+  return role === UserRole.OWNER ? 60 * 60 * 12 : 60 * 60 * 24 * 3;
+}
+
+export async function createSessionToken(userId: string, role: UserRole, tokenVersion = 0) {
+  return new SignJWT({ userId, role, tv: tokenVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(role === UserRole.OWNER ? "12h" : "3d")
     .sign(getSecretKey());
 }
 
-export async function setSessionCookie(token: string) {
+export async function setSessionCookie(token: string, role: UserRole = UserRole.NORMAL_USER) {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: sessionMaxAge(role),
   });
 }
 
 export async function clearSessionCookie() {
   const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE_NAME);
+  cookieStore.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
 }
 
 export async function getSessionUser() {
@@ -66,6 +78,7 @@ export async function getSessionUser() {
         role: true,
         status: true,
         canReview: true,
+        tokenVersion: true,
         preferredLang: true,
         createdAt: true,
         teacherProfile: {
@@ -91,6 +104,11 @@ export async function getSessionUser() {
     });
 
     if (!user || user.status === UserStatus.SUSPENDED) {
+      return null;
+    }
+
+    // Reject tokens issued before a password change (tokenVersion mismatch).
+    if ((payload.tv ?? 0) !== user.tokenVersion) {
       return null;
     }
 

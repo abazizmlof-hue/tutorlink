@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createSessionToken, setSessionCookie } from "@/lib/auth";
 import { notifyOwners } from "@/lib/notifications";
+import { getActiveBlock } from "@/lib/security";
 import { UserRole, UserStatus } from "@prisma/client";
 
 export async function GET(req: Request) {
@@ -88,6 +89,9 @@ export async function GET(req: Request) {
       if (user.status === UserStatus.SUSPENDED) {
         return NextResponse.redirect(new URL("/auth/signin?error=account_suspended", appUrl));
       }
+      if (await getActiveBlock("", email)) {
+        return NextResponse.redirect(new URL("/auth/signin?error=account_blocked", appUrl));
+      }
       if (!user.googleId || (avatarUrl && !user.avatarUrl)) {
         user = await prisma.user.update({
           where: { id: user.id },
@@ -99,8 +103,8 @@ export async function GET(req: Request) {
       }
     }
 
-    const sessionToken = await createSessionToken(user.id, user.role);
-    await setSessionCookie(sessionToken);
+    const sessionToken = await createSessionToken(user.id, user.role, user.tokenVersion);
+    await setSessionCookie(sessionToken, user.role);
 
     // Owner goes straight to Owner Dashboard; normal user returns to homepage
     const destination = user.role === UserRole.OWNER ? "/owner" : "/";

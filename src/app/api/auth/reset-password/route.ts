@@ -31,7 +31,7 @@ export async function POST(req: Request) {
 
     const record = await prisma.passwordResetToken.findUnique({
       where: { token: parsed.data.token },
-      include: { user: { select: { id: true, role: true, status: true } } },
+      include: { user: { select: { id: true, role: true, status: true, tokenVersion: true } } },
     });
 
     if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
-        data: { passwordHash },
+        data: { passwordHash, tokenVersion: { increment: 1 } },
       }),
       prisma.passwordResetToken.update({
         where: { id: record.id },
@@ -64,8 +64,12 @@ export async function POST(req: Request) {
       }),
     ]);
 
-    const token = await createSessionToken(record.user.id, record.user.role);
-    await setSessionCookie(token);
+    const token = await createSessionToken(
+      record.user.id,
+      record.user.role,
+      record.user.tokenVersion + 1
+    );
+    await setSessionCookie(token, record.user.role);
 
     const redirectTo =
       record.user.role === UserRole.OWNER

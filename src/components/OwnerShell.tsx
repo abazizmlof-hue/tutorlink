@@ -17,6 +17,7 @@ import {
   Receipt,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 
@@ -87,6 +88,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
     { href: "/owner/payments", labelAr: "إدارة المدفوعات", labelEn: "Payments", icon: Receipt },
     { href: "/owner/users", labelAr: "إدارة المستخدمين", labelEn: "Users", icon: Users },
     { href: "/owner/reviews", labelAr: "التقييمات والبلاغات", labelEn: "Reviews & Reports", icon: Flag },
+    { href: "/owner/security", labelAr: "الأمان وسجل المحاولات", labelEn: "Security Log", icon: ShieldCheck },
     { href: "/owner/settings", labelAr: "الإعدادات", labelEn: "Settings", icon: Settings },
   ];
 

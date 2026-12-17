@@ -173,7 +173,8 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: ownerEmail },
-    update: { role: UserRole.OWNER, passwordHash: ownerPasswordHash, status: "ACTIVE" },
+    // Never overwrite the owner's password on re-seed; only the initial create sets it.
+    update: { role: UserRole.OWNER, status: "ACTIVE" },
     create: {
       name: "صاحب المنصة - TutorLink",
       email: ownerEmail,

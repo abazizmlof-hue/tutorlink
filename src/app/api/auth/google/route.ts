@@ -15,6 +15,7 @@ export async function GET() {
   cookieStore.set("tutorlink_oauth_state", state, {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 10,
     path: "/",
   });

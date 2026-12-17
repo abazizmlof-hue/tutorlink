@@ -68,8 +68,8 @@ export async function POST(req: Request) {
       });
     }
 
-    const token = await createSessionToken(user.id, user.role);
-    await setSessionCookie(token);
+    const token = await createSessionToken(user.id, user.role, 0);
+    await setSessionCookie(token, user.role);
 
     return NextResponse.json({ user, redirectTo: "/" }, { status: 201 });
   } catch (err) {

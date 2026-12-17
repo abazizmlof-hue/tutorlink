@@ -5,11 +5,25 @@ import { prisma } from "@/lib/prisma";
 import { createSessionToken, setSessionCookie } from "@/lib/auth";
 import { UserRole, UserStatus } from "@prisma/client";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { getActiveBlock, getLoginLock, logLoginAttempt, recordFailedLogin } from "@/lib/security";
 
 const signinSchema = z.object({
   email: z.string().trim().email("البريد الإلكتروني غير صالح"),
   password: z.string().min(1, "يرجى إدخال كلمة المرور"),
 });
+
+const INVALID_MSG = "البريد الإلكتروني أو كلمة المرور غير صحيحة";
+
+function lockedResponse(retryAfterSec: number) {
+  return NextResponse.json(
+    {
+      error: `تم قفل تسجيل الدخول مؤقتاً بسبب محاولات فاشلة متكررة. أعد المحاولة بعد ${retryAfterSec} ثانية.`,
+      code: "LOGIN_LOCKED",
+      retryAfterSec,
+    },
+    { status: 429, headers: { "Retry-After": String(retryAfterSec) } }
+  );
+}
 
 export async function POST(req: Request) {
   try {
@@ -27,19 +41,34 @@ export async function POST(req: Request) {
     }
 
     const email = parsed.data.email.toLowerCase();
+
+    const block = await getActiveBlock(ip, email);
+    if (block) {
+      await logLoginAttempt({ ip, email, reason: "BLOCKED" });
+      return NextResponse.json(
+        { error: "تم حظر هذا العنوان أو الحساب. تواصل مع إدارة المنصة." },
+        { status: 403 }
+      );
+    }
+
+    const lock = await getLoginLock(ip, email);
+    if (lock.locked) {
+      await logLoginAttempt({ ip, email, reason: "LOCKED" });
+      return lockedResponse(lock.retryAfterSec);
+    }
+
     const emailLimit = rateLimit(`signin:email:${email}`, 7, 10 * 60 * 1000);
     if (!emailLimit.ok) return tooManyRequests(emailLimit.retryAfterSec);
 
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user || !user.passwordHash) {
-      return NextResponse.json(
-        { error: "البريد الإلكتروني أو كلمة المرور غير صحيحة" },
-        { status: 401 }
-      );
+      await recordFailedLogin(ip, email, user ? "NO_PASSWORD" : "UNKNOWN_EMAIL");
+      return NextResponse.json({ error: INVALID_MSG }, { status: 401 });
     }
 
     if (user.status === UserStatus.SUSPENDED) {
+      await logLoginAttempt({ ip, email, reason: "SUSPENDED" });
       return NextResponse.json(
         { error: "تم إيقاف هذا الحساب من طرف إدارة المنصة" },
         { status: 403 }
@@ -48,14 +77,16 @@ export async function POST(req: Request) {
 
     const isValid = await bcrypt.compare(parsed.data.password, user.passwordHash);
     if (!isValid) {
-      return NextResponse.json(
-        { error: "البريد الإلكتروني أو كلمة المرور غير صحيحة" },
-        { status: 401 }
-      );
+      await recordFailedLogin(ip, email, "WRONG_PASSWORD");
+      return NextResponse.json({ error: INVALID_MSG }, { status: 401 });
     }
 
-    const token = await createSessionToken(user.id, user.role);
-    await setSessionCookie(token);
+    if (user.role === UserRole.OWNER) {
+      await logLoginAttempt({ ip, email, success: true, reason: "OWNER_LOGIN_OK" });
+    }
+
+    const token = await createSessionToken(user.id, user.role, user.tokenVersion);
+    await setSessionCookie(token, user.role);
 
     const redirectTo =
       user.role === UserRole.OWNER

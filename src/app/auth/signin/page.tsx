@@ -26,6 +26,8 @@ function SignInForm() {
       );
     } else if (errorParam === "account_suspended") {
       notifyError(lang === "ar" ? "تم إيقاف هذا الحساب من طرف الإدارة" : "Account suspended");
+    } else if (errorParam === "account_blocked") {
+      notifyError(lang === "ar" ? "تم حظر هذا الحساب. تواصل مع إدارة المنصة." : "This account is blocked");
     } else if (errorParam) {
       notifyError(lang === "ar" ? "تعذر تسجيل الدخول عبر Google" : "Google sign-in failed");
     }
