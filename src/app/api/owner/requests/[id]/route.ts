@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
 import { createNotification, notifyOwners } from "@/lib/notifications";
+import { applyRequestToProfile } from "@/lib/teacher-request";
 import {
   PaymentStatus,
   PlanType,
@@ -117,44 +118,7 @@ export async function PATCH(
         });
       }
 
-      const parseIds = (raw: string): string[] => {
-        try {
-          const parsed = JSON.parse(raw || "[]");
-          return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
-        } catch {
-          return [];
-        }
-      };
-      const subjectIds = parseIds(requestRecord.subjectIds);
-      const schoolYearIds = parseIds(requestRecord.schoolYearIds);
-
-      if (subjectIds.length) {
-        const existing = await tx.teacherSubject.findMany({
-          where: { teacherId: teacherProfile.id },
-          select: { subjectId: true },
-        });
-        const have = new Set(existing.map((e) => e.subjectId));
-        const toAdd = subjectIds.filter((id) => !have.has(id));
-        if (toAdd.length) {
-          await tx.teacherSubject.createMany({
-            data: toAdd.map((subjectId) => ({ teacherId: teacherProfile.id, subjectId })),
-          });
-        }
-      }
-
-      if (schoolYearIds.length) {
-        const existing = await tx.teacherSchoolYear.findMany({
-          where: { teacherId: teacherProfile.id },
-          select: { schoolYearId: true },
-        });
-        const have = new Set(existing.map((e) => e.schoolYearId));
-        const toAdd = schoolYearIds.filter((id) => !have.has(id));
-        if (toAdd.length) {
-          await tx.teacherSchoolYear.createMany({
-            data: toAdd.map((schoolYearId) => ({ teacherId: teacherProfile.id, schoolYearId })),
-          });
-        }
-      }
+      await applyRequestToProfile(tx, teacherProfile.id, requestRecord);
 
       // If teacher already has an active sub extending into future, start from that endDate
       const currentActive = await tx.subscription.findFirst({

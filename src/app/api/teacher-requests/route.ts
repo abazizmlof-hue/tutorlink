@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, AuthError } from "@/lib/auth";
 import { saveUploadedImage } from "@/lib/uploads";
 import { notifyOwners } from "@/lib/notifications";
+import { parseIdList } from "@/lib/teacher-request";
 import { PlanType, RequestStatus, RequestType, PaymentStatus } from "@prisma/client";
 
 export async function GET() {
@@ -37,20 +38,37 @@ export async function POST(req: Request) {
     const requestType =
       requestTypeRaw === "RENEWAL" ? RequestType.RENEWAL : RequestType.NEW_TEACHER;
 
-    const fullName = String(formData.get("fullName") || user.name).trim();
-    const phone = String(formData.get("phone") || "").trim();
-    const wilayaId = String(formData.get("wilayaId") || "").trim() || null;
-    const communeId = String(formData.get("communeId") || "").trim() || null;
-    const parseIds = (raw: FormDataEntryValue | null): string[] => {
-      try {
-        const parsed = JSON.parse(String(raw || "[]"));
-        return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
-      } catch {
-        return [];
+    let fullName = String(formData.get("fullName") || user.name).trim();
+    let phone = String(formData.get("phone") || "").trim();
+    let wilayaId = String(formData.get("wilayaId") || "").trim() || null;
+    let communeId = String(formData.get("communeId") || "").trim() || null;
+    let requestedSubjectIds = parseIdList(String(formData.get("subjectIds") || "[]"));
+    let requestedYearIds = parseIdList(String(formData.get("schoolYearIds") || "[]"));
+    let bio = String(formData.get("bio") || "").trim();
+
+    // Renewal requests reuse the existing teacher profile data
+    if (requestType === RequestType.RENEWAL && user.teacherProfile) {
+      const profile = await prisma.teacherProfile.findUnique({
+        where: { id: user.teacherProfile.id },
+        include: {
+          subjects: { select: { subjectId: true } },
+          schoolYears: { select: { schoolYearId: true } },
+        },
+      });
+      if (profile) {
+        fullName = profile.fullName || fullName;
+        phone = phone || profile.phone;
+        wilayaId = wilayaId || profile.wilayaId;
+        communeId = communeId || profile.communeId;
+        bio = bio || profile.bio;
+        if (requestedSubjectIds.length === 0) {
+          requestedSubjectIds = profile.subjects.map((s) => s.subjectId);
+        }
+        if (requestedYearIds.length === 0) {
+          requestedYearIds = profile.schoolYears.map((y) => y.schoolYearId);
+        }
       }
-    };
-    const requestedSubjectIds = parseIds(formData.get("subjectIds"));
-    const requestedYearIds = parseIds(formData.get("schoolYearIds"));
+    }
     const subjectRows = requestedSubjectIds.length
       ? await prisma.subject.findMany({ where: { id: { in: requestedSubjectIds } } })
       : [];
@@ -68,7 +86,6 @@ export async function POST(req: Request) {
         .filter(Boolean)
         .join(" | ");
     }
-    const bio = String(formData.get("bio") || "").trim();
     const paymentMethod = String(formData.get("paymentMethod") || "BaridiMob").trim();
     const paymentNote = String(formData.get("paymentNote") || "").trim();
     const referenceCode = String(formData.get("referenceCode") || "").trim();

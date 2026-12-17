@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
+import { applyRequestToProfile } from "@/lib/teacher-request";
 import { PaymentStatus, SubscriptionStatus, UserRole } from "@prisma/client";
 
 export async function PATCH(
@@ -84,6 +85,8 @@ export async function PATCH(
               data: { isSearchVisible: true },
             });
           }
+
+          await applyRequestToProfile(tx, teacherProfile.id, payment.request);
 
           // Create subscription for new teacher
           const durationDays = payment.request.planType === "YEARLY" ? 365 : 30;

@@ -68,7 +68,6 @@ export default function TeacherSubscriptionPage() {
       fd.append("planType", planType);
       fd.append("requestType", "RENEWAL");
       fd.append("fullName", user?.teacherProfile?.fullName || user?.name || "");
-      fd.append("phone", "0550000000");
       fd.append("paymentMethod", paymentMethod);
       fd.append("referenceCode", referenceCode);
       fd.append("proofFile", proofFile);

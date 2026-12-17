@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireTeacher, AuthError } from "@/lib/auth";
 import { getTeacherSubscriptionSummary } from "@/lib/subscriptions";
 import { saveUploadedImage } from "@/lib/uploads";
+import { applyRequestToProfile } from "@/lib/teacher-request";
 import { AvailabilityStatus, LessonType, TeachingMode } from "@prisma/client";
 
 export async function GET() {
@@ -10,6 +11,19 @@ export async function GET() {
     const user = await requireTeacher();
     const teacherId = user.teacherProfile!.id;
     const subscriptionSummary = await getTeacherSubscriptionSummary(teacherId);
+
+    // Backfill empty profile fields and missing subjects/years from the user's join requests
+    const requests = await prisma.teacherRequest.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+    });
+    if (requests.length > 0) {
+      await prisma.$transaction(async (tx) => {
+        for (const request of requests) {
+          await applyRequestToProfile(tx, teacherId, request);
+        }
+      });
+    }
 
     const profile = await prisma.teacherProfile.findUniqueOrThrow({
       where: { id: teacherId },
@@ -20,6 +34,13 @@ export async function GET() {
         schoolYears: { select: { schoolYearId: true } },
       },
     });
+    if (!profile.contactEmail) {
+      await prisma.teacherProfile.update({
+        where: { id: teacherId },
+        data: { contactEmail: user.email },
+      });
+      profile.contactEmail = user.email;
+    }
 
     return NextResponse.json({
       profile: {
