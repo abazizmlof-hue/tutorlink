@@ -3,13 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
 import { createNotification, notifyOwners } from "@/lib/notifications";
 import { applyRequestToProfile } from "@/lib/teacher-request";
-import {
-  PaymentStatus,
-  PlanType,
-  RequestStatus,
-  SubscriptionStatus,
-  UserRole,
-} from "@prisma/client";
+import { addDays, PLAN_DURATION_DAYS } from "@/lib/subscriptions";
+import { PaymentStatus, RequestStatus, SubscriptionStatus, UserRole } from "@prisma/client";
 
 export async function PATCH(
   req: Request,
@@ -74,8 +69,6 @@ export async function PATCH(
       return NextResponse.json({ message: "تم رفض الطلب" });
     }
 
-    // APPROVE / ACTIVATE TEACHER
-    const durationDays = requestRecord.planType === PlanType.YEARLY ? 365 : 30;
 
     const result = await prisma.$transaction(async (tx) => {
       await tx.teacherRequest.update({
@@ -130,8 +123,10 @@ export async function PATCH(
         orderBy: { endDate: "desc" },
       });
 
-      const startDate = currentActive ? currentActive.endDate : now;
-      const endDate = new Date(startDate.getTime() + durationDays * 24 * 60 * 60 * 1000);
+      const endDate = addDays(
+        currentActive ? currentActive.endDate : now,
+        PLAN_DURATION_DAYS[requestRecord.planType]
+      );
 
       const subscription = await tx.subscription.create({
         data: {

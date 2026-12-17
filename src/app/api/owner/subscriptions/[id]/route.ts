@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
 import { createNotification, notifyOwners } from "@/lib/notifications";
+import { addDays, getPlanEndDate, PLAN_DURATION_DAYS } from "@/lib/subscriptions";
 import { PlanType, SubscriptionStatus } from "@prisma/client";
 
 export async function PATCH(
@@ -54,12 +55,7 @@ export async function PATCH(
     }
 
     if (action === "ACTIVATE") {
-      const endDate =
-        sub.endDate > now
-          ? sub.endDate
-          : new Date(
-              now.getTime() + (sub.planType === PlanType.YEARLY ? 365 : 30) * 24 * 60 * 60 * 1000
-            );
+      const endDate = sub.endDate > now ? sub.endDate : getPlanEndDate(now, sub.planType);
       await prisma.$transaction([
         prisma.subscription.update({
           where: { id },
@@ -91,10 +87,9 @@ export async function PATCH(
           : body.planType === "MONTHLY"
             ? PlanType.MONTHLY
             : sub.planType;
-      const days = newPlan === PlanType.YEARLY ? 365 : 30;
       const price = newPlan === PlanType.YEARLY ? yearlyPrice : monthlyPrice;
       const baseDate = sub.endDate > now ? sub.endDate : now;
-      const newEndDate = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+      const newEndDate = addDays(baseDate, PLAN_DURATION_DAYS[newPlan]);
 
       await prisma.$transaction([
         prisma.subscription.create({
@@ -146,7 +141,7 @@ export async function PATCH(
     if (action === "EXTEND") {
       const extraDays = Math.max(1, Math.min(730, Number(body.days) || 30));
       const baseDate = sub.endDate > now ? sub.endDate : now;
-      const newEndDate = new Date(baseDate.getTime() + extraDays * 24 * 60 * 60 * 1000);
+      const newEndDate = addDays(baseDate, extraDays);
 
       await prisma.$transaction([
         prisma.subscription.update({
@@ -189,7 +184,7 @@ export async function PATCH(
       if (!Number.isFinite(days) || days < 1 || days > 730) {
         return NextResponse.json({ error: "عدد الأيام يجب أن يكون بين 1 و 730" }, { status: 400 });
       }
-      const newEndDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+      const newEndDate = addDays(now, days);
 
       await prisma.$transaction([
         prisma.subscription.update({
@@ -235,7 +230,7 @@ export async function PATCH(
     if (action === "REDUCE_DAYS") {
       const reduceDays = Math.max(1, Math.min(730, Number(body.days) || 30));
       const baseDate = sub.endDate > now ? sub.endDate : now;
-      const newEndDate = new Date(baseDate.getTime() - reduceDays * 24 * 60 * 60 * 1000);
+      const newEndDate = addDays(baseDate, -reduceDays);
       
       // Don't allow reducing past the start date or making it expired immediately
       if (newEndDate <= sub.startDate) {
@@ -272,12 +267,11 @@ export async function PATCH(
     if (action === "CHANGE_PLAN") {
       const targetPlan = body.planType === "YEARLY" ? PlanType.YEARLY : PlanType.MONTHLY;
       const newPrice = targetPlan === PlanType.YEARLY ? yearlyPrice : monthlyPrice;
-      const durationDays = targetPlan === PlanType.YEARLY ? 365 : 30;
       const now = new Date();
       
       const sub = await prisma.subscription.findUnique({ where: { id } });
       const baseDate = sub && sub.endDate > now ? sub.endDate : now;
-      const newEndDate = new Date(baseDate.getTime() + durationDays * 24 * 60 * 60 * 1000);
+      const newEndDate = addDays(baseDate, PLAN_DURATION_DAYS[targetPlan]);
       
       await prisma.subscription.update({
         where: { id },

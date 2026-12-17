@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
 import { applyRequestToProfile } from "@/lib/teacher-request";
+import { addDays, getPlanEndDate, PLAN_DURATION_DAYS } from "@/lib/subscriptions";
 import { PaymentStatus, SubscriptionStatus, UserRole } from "@prisma/client";
 
 export async function PATCH(
@@ -39,9 +40,8 @@ export async function PATCH(
 
         // If linked to subscription, activate it
         if (payment.subscription) {
-          const durationDays = payment.planType === "YEARLY" ? 365 : 30;
           const baseDate = payment.subscription.endDate > now ? payment.subscription.endDate : now;
-          const newEndDate = new Date(baseDate.getTime() + durationDays * 24 * 60 * 60 * 1000);
+          const newEndDate = addDays(baseDate, PLAN_DURATION_DAYS[payment.planType]);
 
           await tx.subscription.update({
             where: { id: payment.subscription.id },
@@ -89,8 +89,7 @@ export async function PATCH(
           await applyRequestToProfile(tx, teacherProfile.id, payment.request);
 
           // Create subscription for new teacher
-          const durationDays = payment.request.planType === "YEARLY" ? 365 : 30;
-          const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+          const endDate = getPlanEndDate(now, payment.request.planType);
 
           await tx.subscription.create({
             data: {

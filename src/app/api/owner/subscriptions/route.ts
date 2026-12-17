@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
-import { syncExpiredSubscriptions } from "@/lib/subscriptions";
+import { getDaysRemaining, syncExpiredSubscriptions } from "@/lib/subscriptions";
 
 export async function GET() {
   try {
@@ -22,15 +22,11 @@ export async function GET() {
       },
     });
 
-    const now = Date.now();
-    const enriched = subscriptions.map((s) => {
-      const remainingMs = s.endDate.getTime() - now;
-      const daysRemaining =
-        s.status === "ACTIVE" && remainingMs > 0
-          ? Math.ceil(remainingMs / (1000 * 60 * 60 * 24))
-          : 0;
-      return { ...s, daysRemaining };
-    });
+    const now = new Date();
+    const enriched = subscriptions.map((s) => ({
+      ...s,
+      daysRemaining: s.status === "ACTIVE" ? getDaysRemaining(s.endDate, now) : 0,
+    }));
 
     return NextResponse.json({ subscriptions: enriched });
   } catch (err) {

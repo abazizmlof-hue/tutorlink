@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, AuthError } from "@/lib/auth";
-import { syncExpiredSubscriptions } from "@/lib/subscriptions";
+import { getPlanEndDate, syncExpiredSubscriptions } from "@/lib/subscriptions";
 import { PlanType, SubscriptionStatus, UserRole } from "@prisma/client";
 
 export async function GET(req: Request) {
@@ -77,9 +77,7 @@ export async function POST(req: Request) {
         ? (settings?.yearlyPrice ?? 169.88)
         : (settings?.monthlyPrice ?? 14.99);
     const now = new Date();
-    const endDate = new Date(
-      now.getTime() + (planType === PlanType.YEARLY ? 365 : 30) * 24 * 60 * 60 * 1000
-    );
+    const endDate = getPlanEndDate(now, planType);
 
     const created = await prisma.$transaction(async (tx) => {
       let user = existing;

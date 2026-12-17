@@ -1,6 +1,25 @@
 import { prisma } from "./prisma";
-import { SubscriptionStatus } from "@prisma/client";
+import { PlanType, SubscriptionStatus } from "@prisma/client";
 import { createNotification, notifyOwners } from "./notifications";
+
+export const PLAN_DURATION_DAYS: Record<PlanType, number> = {
+  MONTHLY: 30,
+  YEARLY: 365,
+};
+
+export function addDays(date: Date, days: number) {
+  return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
+}
+
+/** End date for a subscription plan starting at the given date. */
+export function getPlanEndDate(startDate: Date, planType: PlanType) {
+  return addDays(startDate, PLAN_DURATION_DAYS[planType]);
+}
+
+export function getDaysRemaining(endDate: Date, now = new Date()) {
+  const remainingMs = endDate.getTime() - now.getTime();
+  return remainingMs > 0 ? Math.ceil(remainingMs / (24 * 60 * 60 * 1000)) : 0;
+}
 
 /**
  * Automatically expires overdue subscriptions based on endDate <= now(),
@@ -145,9 +164,7 @@ export async function getTeacherSubscriptionSummary(teacherId: string) {
 
   const isActive =
     latestSub.status === SubscriptionStatus.ACTIVE && latestSub.endDate.getTime() > now.getTime();
-  const daysRemaining = isActive
-    ? Math.max(0, Math.ceil((latestSub.endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)))
-    : 0;
+  const daysRemaining = isActive ? getDaysRemaining(latestSub.endDate, now) : 0;
 
   return {
     hasActive: isActive,
