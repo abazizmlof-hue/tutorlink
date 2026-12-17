@@ -4,6 +4,7 @@ import { requireTeacher, AuthError } from "@/lib/auth";
 import { getTeacherSubscriptionSummary } from "@/lib/subscriptions";
 import { saveUploadedImage } from "@/lib/uploads";
 import { applyRequestToProfile } from "@/lib/teacher-request";
+import { validateSubjectLevels } from "@/lib/subject-levels-server";
 import { AvailabilityStatus, LessonType, TeachingMode } from "@prisma/client";
 
 export async function GET() {
@@ -134,6 +135,28 @@ export async function PUT(req: Request) {
     const schoolYearIds = Array.isArray(data.schoolYearIds)
       ? (data.schoolYearIds as string[]).filter(Boolean)
       : null;
+
+    if (subjectIds !== null || schoolYearIds !== null) {
+      const current = await prisma.teacherProfile.findUniqueOrThrow({
+        where: { id: teacherId },
+        select: {
+          subjects: { select: { subjectId: true } },
+          schoolYears: { select: { schoolYearId: true } },
+        },
+      });
+      const effectiveSubjectIds =
+        subjectIds ?? current.subjects.map((s) => s.subjectId);
+      const effectiveYearIds =
+        schoolYearIds ?? current.schoolYears.map((y) => y.schoolYearId);
+      const levelError = await validateSubjectLevels(
+        prisma,
+        effectiveSubjectIds,
+        effectiveYearIds
+      );
+      if (levelError) {
+        return NextResponse.json({ error: levelError }, { status: 400 });
+      }
+    }
 
     const rawMapUrl = String(data.mapUrl ?? "").trim();
     const mapUrl = /^https?:\/\//i.test(rawMapUrl) ? rawMapUrl.slice(0, 500) : "";

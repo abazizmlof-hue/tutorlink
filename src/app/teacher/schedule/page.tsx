@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { TeacherShell } from "@/components/TeacherShell";
 import { useApp } from "@/components/AppProviders";
 import { MetaLevel, MetaSubject } from "@/components/SearchBar";
 import { BOOKING_STATUS_LABELS, DAY_LABELS, DAY_ORDER, pickName } from "@/lib/i18n";
+import { isSubjectAllowedForLevel } from "@/lib/subject-levels";
 import { Plus, Trash2, Edit2, X, Save, Calendar, Clock, BookOpen, GraduationCap, FileText } from "lucide-react";
 
 interface SlotItem {
@@ -74,6 +75,53 @@ export default function TeacherSchedulePage() {
   }, []);
 
   const allYears = levels.flatMap((l) => l.schoolYears);
+
+  const yearLevelSlug = useMemo(() => {
+    const map = new Map<string, string>();
+    levels.forEach((l) => l.schoolYears.forEach((y) => map.set(y.id, l.slug)));
+    return map;
+  }, [levels]);
+  const subjectSlugById = useMemo(
+    () => new Map(subjects.map((s) => [s.id, s.slug])),
+    [subjects]
+  );
+  const isCompatible = useCallback(
+    (sid: string, yid: string) => {
+      const sl = subjectSlugById.get(sid);
+      const yl = yearLevelSlug.get(yid);
+      return !sl || !yl || isSubjectAllowedForLevel(sl, yl);
+    },
+    [subjectSlugById, yearLevelSlug]
+  );
+  const formSubjects = subjects.filter((s) => isCompatible(s.id, schoolYearId));
+  const formYears = allYears.filter((y) => isCompatible(subjectId, y.id));
+  const editSubjects = subjects.filter((s) => isCompatible(s.id, editSchoolYearId));
+  const editYears = allYears.filter((y) => isCompatible(editSubjectId, y.id));
+
+  const handleSubjectChange = (nextSubjectId: string) => {
+    setSubjectId(nextSubjectId);
+    if (!isCompatible(nextSubjectId, schoolYearId)) {
+      setSchoolYearId(allYears.find((y) => isCompatible(nextSubjectId, y.id))?.id || "");
+    }
+  };
+  const handleYearChange = (nextYearId: string) => {
+    setSchoolYearId(nextYearId);
+    if (!isCompatible(subjectId, nextYearId)) {
+      setSubjectId(subjects.find((s) => isCompatible(s.id, nextYearId))?.id || "");
+    }
+  };
+  const handleEditSubjectChange = (nextSubjectId: string) => {
+    setEditSubjectId(nextSubjectId);
+    if (!isCompatible(nextSubjectId, editSchoolYearId)) {
+      setEditSchoolYearId(allYears.find((y) => isCompatible(nextSubjectId, y.id))?.id || "");
+    }
+  };
+  const handleEditYearChange = (nextYearId: string) => {
+    setEditSchoolYearId(nextYearId);
+    if (!isCompatible(editSubjectId, nextYearId)) {
+      setEditSubjectId(subjects.find((s) => isCompatible(s.id, nextYearId))?.id || "");
+    }
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -231,10 +279,10 @@ export default function TeacherSchedulePage() {
               <select
                 required
                 value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
+                onChange={(e) => handleSubjectChange(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               >
-                {subjects.map((s) => (
+                {formSubjects.map((s) => (
                   <option key={s.id} value={s.id}>
                     {pickName(s, lang)}
                   </option>
@@ -249,10 +297,10 @@ export default function TeacherSchedulePage() {
               <select
                 required
                 value={schoolYearId}
-                onChange={(e) => setSchoolYearId(e.target.value)}
+                onChange={(e) => handleYearChange(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               >
-                {allYears.map((y) => (
+                {formYears.map((y) => (
                   <option key={y.id} value={y.id}>
                     {pickName(y, lang)}
                   </option>
@@ -431,10 +479,10 @@ export default function TeacherSchedulePage() {
                   <select
                     required
                     value={editSubjectId}
-                    onChange={(e) => setEditSubjectId(e.target.value)}
+                    onChange={(e) => handleEditSubjectChange(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                   >
-                    {subjects.map((s) => (
+                    {editSubjects.map((s) => (
                       <option key={s.id} value={s.id}>
                         {pickName(s, lang)}
                       </option>
@@ -449,10 +497,10 @@ export default function TeacherSchedulePage() {
                   <select
                     required
                     value={editSchoolYearId}
-                    onChange={(e) => setEditSchoolYearId(e.target.value)}
+                    onChange={(e) => handleEditYearChange(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                   >
-                    {allYears.map((y) => (
+                    {editYears.map((y) => (
                       <option key={y.id} value={y.id}>
                         {pickName(y, lang)}
                       </option>

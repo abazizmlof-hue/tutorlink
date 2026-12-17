@@ -7,6 +7,7 @@ import { MetaLevel, MetaSubject, MetaWilaya } from "@/components/SearchBar";
 import { pickName } from "@/lib/i18n";
 import { Save, Upload, Plus, Trash2, Edit2, BookOpen } from "lucide-react";
 import { compressImage } from "@/lib/image-compress";
+import { isSubjectAllowedForLevel } from "@/lib/subject-levels";
 
 interface SuggestedTopic {
   id: string;
@@ -93,8 +94,37 @@ export default function TeacherProfileManagePage() {
           setLessonTypes(prof.lessonTypes || "BOTH");
           setWilayaId(prof.wilayaId || "");
           setCommuneId(prof.communeId || "");
-          setSubjectIds(prof.subjectIds || []);
-          setSchoolYearIds(prof.schoolYearIds || []);
+          const loadedSubjectIds: string[] = prof.subjectIds || [];
+          const loadedYearIds: string[] = prof.schoolYearIds || [];
+          const levelSlugByYear = new Map<string, string>();
+          (m.levels || []).forEach((l: MetaLevel) =>
+            l.schoolYears.forEach((y) => levelSlugByYear.set(y.id, l.slug))
+          );
+          const subjectById = new Map<string, MetaSubject>(
+            (m.subjects || []).map((s: MetaSubject) => [s.id, s])
+          );
+          const cleanSubjects = loadedSubjectIds.filter((sid) => {
+            const s = subjectById.get(sid);
+            return (
+              !s ||
+              loadedYearIds.every((yid) => {
+                const ls = levelSlugByYear.get(yid);
+                return !ls || isSubjectAllowedForLevel(s.slug, ls);
+              })
+            );
+          });
+          const cleanYears = loadedYearIds.filter((yid) => {
+            const ls = levelSlugByYear.get(yid);
+            return (
+              !ls ||
+              cleanSubjects.every((sid) => {
+                const s = subjectById.get(sid);
+                return !s || isSubjectAllowedForLevel(s.slug, ls);
+              })
+            );
+          });
+          setSubjectIds(cleanSubjects);
+          setSchoolYearIds(cleanYears);
           setAvatarUrl(prof.avatarUrl || null);
         }
       })
@@ -124,8 +154,62 @@ export default function TeacherProfileManagePage() {
     [wilayas, wilayaId]
   );
 
-  const toggleItem = (arr: string[], id: string, setter: (next: string[]) => void) => {
-    setter(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
+  const yearLevelSlug = useMemo(() => {
+    const map = new Map<string, string>();
+    levels.forEach((l) => l.schoolYears.forEach((y) => map.set(y.id, l.slug)));
+    return map;
+  }, [levels]);
+
+  const subjectOptions = useMemo(
+    () =>
+      subjects.filter((s) =>
+        schoolYearIds.every((yid) => {
+          const ls = yearLevelSlug.get(yid);
+          return !ls || isSubjectAllowedForLevel(s.slug, ls);
+        })
+      ),
+    [subjects, schoolYearIds, yearLevelSlug]
+  );
+
+  const visibleLevels = useMemo(
+    () =>
+      levels.filter((l) =>
+        subjectIds.every((sid) => {
+          const s = subjects.find((x) => x.id === sid);
+          return !s || isSubjectAllowedForLevel(s.slug, l.slug);
+        })
+      ),
+    [levels, subjectIds, subjects]
+  );
+
+  const toggleSubject = (subject: MetaSubject) => {
+    if (subjectIds.includes(subject.id)) {
+      setSubjectIds((p) => p.filter((x) => x !== subject.id));
+      return;
+    }
+    setSubjectIds((p) => [...p, subject.id]);
+    setSchoolYearIds((prev) =>
+      prev.filter((yid) => {
+        const ls = yearLevelSlug.get(yid);
+        return !ls || isSubjectAllowedForLevel(subject.slug, ls);
+      })
+    );
+  };
+
+  const toggleSchoolYear = (yearId: string) => {
+    if (schoolYearIds.includes(yearId)) {
+      setSchoolYearIds((p) => p.filter((x) => x !== yearId));
+      return;
+    }
+    const ls = yearLevelSlug.get(yearId);
+    setSchoolYearIds((p) => [...p, yearId]);
+    if (!ls) return;
+    setSubjectIds((prev) =>
+      prev.filter((sid) => {
+        const s = subjects.find((x) => x.id === sid);
+        return !s || isSubjectAllowedForLevel(s.slug, ls);
+      })
+    );
   };
 
   const handleTopicSubmit = async (e: React.FormEvent) => {
@@ -349,13 +433,13 @@ export default function TeacherProfileManagePage() {
                 {lang === "ar" ? "المواد الدراسية" : "Subjects"}
               </label>
               <div className="flex flex-wrap gap-2">
-                {subjects.map((s) => {
+                {subjectOptions.map((s) => {
                   const selected = subjectIds.includes(s.id);
                   return (
                     <button
                       type="button"
                       key={s.id}
-                      onClick={() => toggleItem(subjectIds, s.id, setSubjectIds)}
+                      onClick={() => toggleSubject(s)}
                       className={`rounded-xl px-3.5 py-2 text-xs font-bold border transition cursor-pointer ${
                         selected
                           ? "bg-teal-700 text-white border-teal-700"
@@ -374,7 +458,7 @@ export default function TeacherProfileManagePage() {
               <label className="block text-xs font-bold text-slate-700">
                 {lang === "ar" ? "السنوات والمستويات الدراسية" : "Education Levels & School Years"}
               </label>
-              {levels.map((lvl) => (
+              {visibleLevels.map((lvl) => (
                 <div key={lvl.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <p className="text-xs font-extrabold text-slate-800 mb-2">{pickName(lvl, lang)}</p>
                   <div className="flex flex-wrap gap-2">
@@ -384,7 +468,7 @@ export default function TeacherProfileManagePage() {
                         <button
                           type="button"
                           key={yr.id}
-                          onClick={() => toggleItem(schoolYearIds, yr.id, setSchoolYearIds)}
+                          onClick={() => toggleSchoolYear(yr.id)}
                           className={`rounded-lg px-3 py-1.5 text-xs font-bold border transition cursor-pointer ${
                             selected
                               ? "bg-slate-900 text-white border-slate-900"

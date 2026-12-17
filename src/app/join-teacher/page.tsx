@@ -8,6 +8,7 @@ import { useApp } from "@/components/AppProviders";
 import { MetaLevel, MetaSubject, MetaWilaya } from "@/components/SearchBar";
 import { pickName } from "@/lib/i18n";
 import { compressImage } from "@/lib/image-compress";
+import { isSubjectAllowedForLevel } from "@/lib/subject-levels";
 import {
   FREE_OFFER_END_DATE,
   FREE_OFFER_START_DATE,
@@ -113,9 +114,46 @@ export default function JoinTeacherPage() {
     return wilayas.find((w) => w.id === wilayaId)?.communes || [];
   }, [wilayas, wilayaId]);
 
+  const yearLevelSlug = useMemo(() => {
+    const map = new Map<string, string>();
+    levels.forEach((l) => l.schoolYears.forEach((y) => map.set(y.id, l.slug)));
+    return map;
+  }, [levels]);
+
+  const selectedLevelSlugs = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          schoolYearIds
+            .map((id) => yearLevelSlug.get(id))
+            .filter((slug): slug is string => Boolean(slug))
+        )
+      ),
+    [schoolYearIds, yearLevelSlug]
+  );
+
+  const subjectOptions = useMemo(
+    () =>
+      subjects.filter((s) =>
+        selectedLevelSlugs.every((ls) => isSubjectAllowedForLevel(s.slug, ls))
+      ),
+    [subjects, selectedLevelSlugs]
+  );
+
+  const levelOptions = useMemo(
+    () =>
+      levels.filter((l) =>
+        subjectIds.every((id) => {
+          const s = subjects.find((x) => x.id === id);
+          return !s || isSubjectAllowedForLevel(s.slug, l.slug);
+        })
+      ),
+    [levels, subjectIds, subjects]
+  );
+
   const pickerYears = useMemo(
-    () => levels.find((l) => l.id === pickLevelId)?.schoolYears || [],
-    [levels, pickLevelId]
+    () => levelOptions.find((l) => l.id === pickLevelId)?.schoolYears || [],
+    [levelOptions, pickLevelId]
   );
   const selectedSubjects = useMemo(
     () => subjects.filter((s) => subjectIds.includes(s.id)),
@@ -128,10 +166,30 @@ export default function JoinTeacherPage() {
   );
 
   const addSubject = (id: string) => {
-    if (id && !subjectIds.includes(id)) setSubjectIds((p) => [...p, id]);
+    const s = subjects.find((x) => x.id === id);
+    if (!id || !s || subjectIds.includes(id)) return;
+    setSubjectIds((p) => [...p, id]);
+    setSchoolYearIds((prev) =>
+      prev.filter((yid) => {
+        const ls = yearLevelSlug.get(yid);
+        return !ls || isSubjectAllowedForLevel(s.slug, ls);
+      })
+    );
+    const pickLevel = levels.find((l) => l.id === pickLevelId);
+    if (pickLevel && !isSubjectAllowedForLevel(s.slug, pickLevel.slug)) {
+      setPickLevelId("");
+    }
   };
   const addYear = (id: string) => {
-    if (id && !schoolYearIds.includes(id)) setSchoolYearIds((p) => [...p, id]);
+    const ls = yearLevelSlug.get(id);
+    if (!id || !ls || schoolYearIds.includes(id)) return;
+    setSchoolYearIds((p) => [...p, id]);
+    setSubjectIds((prev) =>
+      prev.filter((sid) => {
+        const s = subjects.find((x) => x.id === sid);
+        return !s || isSubjectAllowedForLevel(s.slug, ls);
+      })
+    );
   };
 
   const choosePlan = (plan: "MONTHLY" | "YEARLY" | "FREE") => {
@@ -645,7 +703,7 @@ export default function JoinTeacherPage() {
                     <option value="">
                       {lang === "ar" ? "اختر مادة (تقدر تزيد أكثر من واحدة)" : "Choose a subject (you can add more)"}
                     </option>
-                    {subjects.map((s) => (
+                    {subjectOptions.map((s) => (
                       <option key={s.id} value={s.id} disabled={subjectIds.includes(s.id)}>
                         {pickName(s, lang)}
                       </option>
@@ -686,7 +744,7 @@ export default function JoinTeacherPage() {
                       <option value="">
                         {lang === "ar" ? "اختر المستوى التعليمي" : "Select education level"}
                       </option>
-                      {levels.map((l) => (
+                      {levelOptions.map((l) => (
                         <option key={l.id} value={l.id}>
                           {pickName(l, lang)}
                         </option>

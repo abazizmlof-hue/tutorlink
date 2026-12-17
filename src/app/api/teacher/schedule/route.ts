@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireTeacher, AuthError } from "@/lib/auth";
 import { getTeacherSubscriptionSummary } from "@/lib/subscriptions";
+import { validateSubjectLevels } from "@/lib/subject-levels-server";
 import { DayOfWeek, SlotBookingStatus } from "@prisma/client";
 
 const slotSchema = z.object({
@@ -63,6 +64,15 @@ export async function POST(req: Request) {
         { error: parsed.error.issues[0]?.message || "بيانات الحصة غير صالحة" },
         { status: 400 }
       );
+    }
+
+    const levelError = await validateSubjectLevels(
+      prisma,
+      [parsed.data.subjectId],
+      [parsed.data.schoolYearId]
+    );
+    if (levelError) {
+      return NextResponse.json({ error: levelError }, { status: 400 });
     }
 
     const slot = await prisma.scheduleSlot.create({

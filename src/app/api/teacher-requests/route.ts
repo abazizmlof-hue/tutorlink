@@ -5,6 +5,7 @@ import { saveUploadedImage } from "@/lib/uploads";
 import { notifyOwners } from "@/lib/notifications";
 import { parseIdList } from "@/lib/teacher-request";
 import { isFreeOfferActive, FREE_OFFER_TRIAL_DAYS } from "@/lib/free-offer";
+import { validateSubjectLevels } from "@/lib/subject-levels-server";
 import { PlanType, RequestStatus, RequestType, PaymentStatus, UserRole } from "@prisma/client";
 
 export async function GET() {
@@ -91,6 +92,10 @@ export async function POST(req: Request) {
       : [];
     const subjectIds = subjectRows.map((s) => s.id);
     const schoolYearIds = yearRows.map((y) => y.id);
+    const levelError = await validateSubjectLevels(prisma, subjectIds, schoolYearIds);
+    if (levelError) {
+      return NextResponse.json({ error: levelError }, { status: 400 });
+    }
     let subjectsSummary = String(formData.get("subjectsSummary") || "").trim();
     if (subjectRows.length || yearRows.length) {
       subjectsSummary = [
