@@ -82,13 +82,19 @@ export function TeacherCard({ teacher }: { teacher: TeacherCardData }) {
             </h3>
 
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 font-bold text-amber-600">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-                {teacher.averageRating > 0 ? teacher.averageRating.toFixed(1) : "5.0"}
-                <span className="text-slate-400 font-normal">
-                  ({teacher.totalReviews} {t.search.reviewsCount})
+              {teacher.totalReviews > 0 ? (
+                <span className="inline-flex items-center gap-1 font-bold text-amber-600">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                  {teacher.averageRating.toFixed(1)}
+                  <span className="text-slate-400 font-normal">
+                    ({teacher.totalReviews} {t.search.reviewsCount})
+                  </span>
                 </span>
-              </span>
+              ) : (
+                <span className="text-slate-400">
+                  {lang === "ar" ? "بلا تقييم" : "No reviews"}
+                </span>
+              )}
             </div>
 
             <div className="mt-2">

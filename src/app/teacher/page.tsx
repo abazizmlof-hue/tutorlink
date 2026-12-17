@@ -107,14 +107,22 @@ export default function TeacherOverviewPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between text-slate-500 text-xs font-bold">
               <span>{lang === "ar" ? "متوسط التقييم" : "Average Rating"}</span>
-              <Star className="h-4 w-4 text-amber-500" />
+              {(data?.stats.totalReviews ?? 0) > 0 && <Star className="h-4 w-4 text-amber-500" />}
             </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900">
-              {data?.stats.averageRating ? data.stats.averageRating.toFixed(1) : "5.0"} / 5
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {data?.stats.totalReviews ?? 0} {lang === "ar" ? "تقييم" : "reviews"}
-            </p>
+            {(data?.stats.totalReviews ?? 0) > 0 ? (
+              <>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900">
+                  {data?.stats.averageRating.toFixed(1)} / 5
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {data?.stats.totalReviews} {lang === "ar" ? "تقييم" : "reviews"}
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-lg font-extrabold text-slate-400">
+                {lang === "ar" ? "بلا تقييم" : "No reviews"}
+              </p>
+            )}
           </div>
         </div>
 

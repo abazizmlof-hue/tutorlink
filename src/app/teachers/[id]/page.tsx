@@ -334,13 +334,19 @@ export default function TeacherProfilePage({
               </div>
 
               <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
-                <span className="inline-flex items-center gap-1.5 font-bold text-amber-600">
-                  <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
-                  {teacher.averageRating > 0 ? teacher.averageRating.toFixed(1) : "5.0"} / 5
-                  <span className="text-slate-400 font-normal">
-                    ({teacher.totalReviews} {lang === "ar" ? "تقييم" : "reviews"})
+                {teacher.totalReviews > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 font-bold text-amber-600">
+                    <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+                    {teacher.averageRating.toFixed(1)} / 5
+                    <span className="text-slate-400 font-normal">
+                      ({teacher.totalReviews} {lang === "ar" ? "تقييم" : "reviews"})
+                    </span>
                   </span>
-                </span>
+                ) : (
+                  <span className="text-slate-400">
+                    {lang === "ar" ? "بلا تقييم" : "No reviews yet"}
+                  </span>
+                )}
                 {teacher.yearsOfExperience > 0 && (
                   <span>
                     {lang === "ar"
@@ -533,11 +539,17 @@ export default function TeacherProfilePage({
                 <h2 className="text-lg font-extrabold text-slate-900">
                   {lang === "ar" ? "تقييمات التلاميذ والأولياء" : "Student & Parent Reviews"}
                 </h2>
-                <div className="text-sm font-bold text-amber-600 flex items-center gap-1.5">
-                  <Star className="h-4 w-4 fill-amber-400" />
-                  <span>{teacher.averageRating > 0 ? teacher.averageRating.toFixed(1) : "5.0"} / 5</span>
-                  <span className="text-slate-400 font-normal">({teacher.totalReviews})</span>
-                </div>
+                {teacher.totalReviews > 0 ? (
+                  <div className="text-sm font-bold text-amber-600 flex items-center gap-1.5">
+                    <Star className="h-4 w-4 fill-amber-400" />
+                    <span>{teacher.averageRating.toFixed(1)} / 5</span>
+                    <span className="text-slate-400 font-normal">({teacher.totalReviews})</span>
+                  </div>
+                ) : (
+                  <span className="text-sm text-slate-400">
+                    {lang === "ar" ? "بلا تقييم" : "No reviews yet"}
+                  </span>
+                )}
               </div>
 
               {/* Verified Review Form */}

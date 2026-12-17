@@ -401,7 +401,9 @@ export default function OwnerDashboardPage() {
                       {item.proofUrl && <span className="ml-2 text-teal-600 hover:underline cursor-pointer">{lang === "ar" ? "إثبات" : "Proof"}</span>}
                       {item.isSearchVisible !== undefined && <span className="ml-2">{item.isSearchVisible ? "👁 مرئي" : "🚫 مخفي"}</span>}
                       {item.profileViews !== undefined && <span className="ml-2">{item.profileViews} views</span>}
-                      {item.averageRating !== undefined && <span className="ml-2">⭐ {item.averageRating} ({item.totalReviews})</span>}
+                      {item.averageRating !== undefined && (item.totalReviews ?? 0) > 0 && (
+                        <span className="ml-2">⭐ {item.averageRating} ({item.totalReviews})</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-end">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1 text-[11px] font-bold">
