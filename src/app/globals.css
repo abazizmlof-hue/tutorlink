@@ -12,16 +12,27 @@
   --muted-foreground: #64748b;
 }
 
+/* Dark palette: deep navy-slate with layered surfaces (never pure black). */
 html.dark {
-  --background: #0b1220;
-  --foreground: #f8fafc;
-  --card: #111c2e;
-  --card-foreground: #f8fafc;
-  --border: #1e293b;
-  --muted: #131f33;
-  --muted-foreground: #94a3b8;
+  --d-bg: #0a1222;
+  --d-surface: #141f35;
+  --d-surface-2: #1a2a44;
+  --d-surface-3: #223454;
+  --d-border: #263855;
+  --d-border-soft: #1d2c47;
+  --d-text: #f1f5fb;
+  --d-text-2: #d3ddeb;
+  --d-muted: #9aacc4;
+  --d-accent: #2dd4bf;
+  --background: var(--d-bg);
+  --foreground: var(--d-text);
+  --card: var(--d-surface);
+  --card-foreground: var(--d-text);
+  --border: var(--d-border);
+  --muted: var(--d-surface-2);
+  --muted-foreground: var(--d-muted);
   color-scheme: dark;
-  background-color: #0b1220;
+  background-color: var(--d-bg);
 }
 
 /* ==================== ROLE-BASED THEMES ==================== */
@@ -38,11 +49,11 @@ body.role-guest {
 }
 
 html.dark body.role-guest {
-  --bg-primary: #0b1220;
-  --bg-secondary: #111c2e;
-  --bg-accent: #1e293b;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
+  --bg-primary: #0a1222;
+  --bg-secondary: #141f35;
+  --bg-accent: #223454;
+  --text-primary: #f1f5fb;
+  --text-secondary: #9fb0c8;
   --accent-color: #14b8a6;
   --accent-hover: #0d9488;
 }
@@ -60,14 +71,14 @@ body.role-student {
 }
 
 html.dark body.role-student {
-  --bg-primary: #042624;
-  --bg-secondary: #06302e;
-  --bg-accent: #0f3d3a;
+  --bg-primary: #081826;
+  --bg-secondary: #0f2334;
+  --bg-accent: #1b3850;
   --text-primary: #f0fdfa;
-  --text-secondary: #5eead4;
-  --accent-color: #14b8a6;
-  --accent-hover: #0d9488;
-  --accent-glow: rgba(13, 148, 136, 0.25);
+  --text-secondary: #8fdcd4;
+  --accent-color: #2dd4bf;
+  --accent-hover: #14b8a6;
+  --accent-glow: rgba(20, 184, 166, 0.25);
 }
 
 /* Teacher (Green/Emerald - Growth) */
@@ -83,17 +94,17 @@ body.role-teacher {
 }
 
 html.dark body.role-teacher {
-  --bg-primary: #04220f;
-  --bg-secondary: #062b14;
-  --bg-accent: #0b3a1c;
+  --bg-primary: #081a24;
+  --bg-secondary: #0f2532;
+  --bg-accent: #1a3b49;
   --text-primary: #f0fdf4;
-  --text-secondary: #86efac;
-  --accent-color: #22c55e;
-  --accent-hover: #16a34a;
-  --accent-glow: rgba(22, 163, 74, 0.25);
+  --text-secondary: #8fe3b4;
+  --accent-color: #34d399;
+  --accent-hover: #10b981;
+  --accent-glow: rgba(52, 211, 153, 0.25);
 }
 
-/* Owner (Purple/Violet - Premium/Admin) */
+/* Owner (Violet - Premium/Admin) */
 body.role-owner {
   --bg-primary: #faf5ff;
   --bg-secondary: #f3e8ff;
@@ -106,14 +117,14 @@ body.role-owner {
 }
 
 html.dark body.role-owner {
-  --bg-primary: #1d0620;
-  --bg-secondary: #26082a;
-  --bg-accent: #3b0d40;
-  --text-primary: #faf5ff;
-  --text-secondary: #d8b4fe;
-  --accent-color: #c084fc;
-  --accent-hover: #a855f7;
-  --accent-glow: rgba(168, 85, 247, 0.25);
+  --bg-primary: #0a1124;
+  --bg-secondary: #141c36;
+  --bg-accent: #232b52;
+  --text-primary: #f5f3ff;
+  --text-secondary: #c4b5fd;
+  --accent-color: #a78bfa;
+  --accent-hover: #8b5cf6;
+  --accent-glow: rgba(167, 139, 250, 0.25);
 }
 
 /* ==================== BASE BODY STYLES ==================== */
@@ -121,7 +132,7 @@ html.dark body.role-owner {
 body {
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-family: var(--font-cairo), var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-arabic), var(--font-jakarta), system-ui, -apple-system, sans-serif;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
@@ -156,78 +167,114 @@ body {
 }
 
 /* ==================== DARK MODE OVERRIDES ====================
-   Most screens use fixed light Tailwind colors (bg-white, bg-slate-50...).
-   These rules map them to dark colors so dark mode covers the whole site.
-   Colored buttons keep dark text below (see the "restore" block). */
+   Screens use fixed light Tailwind colors (bg-white, bg-slate-50...).
+   These rules remap them to the navy-slate surface system above, while
+   colored buttons keep readable text (see the "restore" block). */
 
-html.dark .bg-white,
-html.dark [class*="bg-white/"],
+/* Surfaces */
+html.dark .bg-white {
+  background-color: var(--d-surface);
+}
+
 html.dark .bg-slate-50,
 html.dark [class*="bg-slate-50/"] {
-  background-color: #111c2e;
+  background-color: #0d1728;
+}
+
+html.dark .bg-slate-100,
+html.dark [class*="bg-slate-100/"] {
+  background-color: #111d31;
+}
+
+html.dark .bg-slate-200,
+html.dark [class*="bg-slate-200/"] {
+  background-color: #1b2c47;
+}
+
+html.dark .bg-slate-800,
+html.dark .bg-slate-900,
+html.dark .bg-slate-950 {
+  background-color: #070e1c;
 }
 
 /* Translucent header/nav keeps its blur */
 html.dark [class*="bg-white/90"],
 html.dark [class*="bg-white/95"] {
-  background-color: rgba(17, 28, 46, 0.92);
+  background-color: rgba(13, 22, 38, 0.9);
 }
 
-html.dark .bg-slate-100,
-html.dark [class*="bg-slate-100/"] {
-  background-color: #17233a;
+/* Glass chips on the hero keep their translucency */
+html.dark [class*="bg-white/10"] {
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
-html.dark .bg-slate-200,
-html.dark [class*="bg-slate-200/"] {
-  background-color: #1e2b42;
+html.dark [class*="bg-white/20"] {
+  background-color: rgba(255, 255, 255, 0.16);
 }
 
+/* Borders and dividers */
 html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark .border-slate-300,
-html.dark [class*="border-slate-200/"],
-html.dark .divide-slate-100,
-html.dark .divide-slate-200 {
-  border-color: #24314a;
-  --tw-divide-opacity: 1;
+html.dark [class*="border-slate-200/"] {
+  border-color: var(--d-border);
+}
+
+html.dark .border-slate-700 {
+  border-color: #2c4060;
+}
+
+html.dark .border-slate-800 {
+  border-color: #1b2a44;
 }
 
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #24314a;
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-100,
+html.dark .divide-slate-200 {
+  border-color: var(--d-border);
+  --tw-divide-opacity: 1;
 }
 
+/* Text hierarchy */
 html.dark .text-slate-950,
 html.dark .text-slate-900 {
-  color: #f1f5f9;
+  color: #f3f6fb;
 }
 
 html.dark .text-slate-800 {
-  color: #e2e8f0;
+  color: #e6edf7;
 }
 
 html.dark .text-slate-700 {
-  color: #cbd5e1;
+  color: var(--d-text-2);
 }
 
 html.dark .text-slate-600 {
-  color: #b3c0d1;
+  color: #b8c6da;
 }
 
 html.dark .text-slate-500 {
-  color: #94a3b8;
+  color: var(--d-muted);
 }
 
 html.dark .text-slate-400 {
-  color: #7c8ba1;
+  color: #8395ad;
 }
 
 html.dark .text-slate-300 {
-  color: #64748b;
+  color: #a8b8cd;
 }
 
-/* Teal accents */
+html.dark .text-slate-200 {
+  color: #c9d5e5;
+}
+
+html.dark .text-slate-100 {
+  color: #e2e9f3;
+}
+
+/* Teal accent */
 html.dark .text-teal-900,
 html.dark .text-teal-800 {
   color: #99f6e4;
@@ -246,19 +293,22 @@ html.dark [class*="bg-teal-50/"] {
   background-color: rgba(20, 184, 166, 0.14);
 }
 
-html.dark .bg-teal-100 {
-  background-color: rgba(20, 184, 166, 0.22);
+html.dark .bg-teal-100,
+html.dark [class*="bg-teal-100/"] {
+  background-color: rgba(20, 184, 166, 0.2);
 }
 
 html.dark .border-teal-100,
-html.dark .border-teal-200 {
-  border-color: rgba(20, 184, 166, 0.35);
+html.dark .border-teal-200,
+html.dark .border-teal-300 {
+  border-color: rgba(45, 212, 191, 0.32);
 }
 
-/* Emerald / green accents */
+/* Emerald */
 html.dark .text-emerald-700,
 html.dark .text-emerald-800,
-html.dark .text-emerald-900 {
+html.dark .text-emerald-900,
+html.dark .text-emerald-600 {
   color: #6ee7b7;
 }
 
@@ -267,18 +317,22 @@ html.dark [class*="bg-emerald-50/"] {
   background-color: rgba(16, 185, 129, 0.14);
 }
 
-html.dark .bg-emerald-100 {
-  background-color: rgba(16, 185, 129, 0.22);
+html.dark .bg-emerald-100,
+html.dark [class*="bg-emerald-100/"] {
+  background-color: rgba(16, 185, 129, 0.2);
 }
 
-html.dark .border-emerald-200 {
-  border-color: rgba(16, 185, 129, 0.35);
+html.dark .border-emerald-200,
+html.dark .border-emerald-100 {
+  border-color: rgba(52, 211, 153, 0.32);
 }
 
-/* Amber accents */
-html.dark .text-amber-700,
+/* Amber */
+html.dark .text-amber-900,
 html.dark .text-amber-800,
-html.dark .text-amber-900 {
+html.dark .text-amber-700,
+html.dark .text-amber-600,
+html.dark .text-amber-500 {
   color: #fcd34d;
 }
 
@@ -287,18 +341,22 @@ html.dark [class*="bg-amber-50/"] {
   background-color: rgba(245, 158, 11, 0.14);
 }
 
-html.dark .bg-amber-100 {
-  background-color: rgba(245, 158, 11, 0.22);
+html.dark .bg-amber-100,
+html.dark [class*="bg-amber-100/"] {
+  background-color: rgba(245, 158, 11, 0.2);
 }
 
-html.dark .border-amber-200 {
-  border-color: rgba(245, 158, 11, 0.35);
+html.dark .border-amber-200,
+html.dark .border-amber-300,
+html.dark .border-amber-100 {
+  border-color: rgba(245, 158, 11, 0.32);
 }
 
-/* Rose accents */
-html.dark .text-rose-600,
+/* Rose */
+html.dark .text-rose-900,
+html.dark .text-rose-800,
 html.dark .text-rose-700,
-html.dark .text-rose-800 {
+html.dark .text-rose-600 {
   color: #fda4af;
 }
 
@@ -307,19 +365,198 @@ html.dark [class*="bg-rose-50/"] {
   background-color: rgba(244, 63, 94, 0.14);
 }
 
-html.dark .bg-rose-100 {
-  background-color: rgba(244, 63, 94, 0.22);
+html.dark .bg-rose-100,
+html.dark [class*="bg-rose-100/"] {
+  background-color: rgba(244, 63, 94, 0.2);
 }
 
-html.dark .border-rose-200 {
-  border-color: rgba(244, 63, 94, 0.35);
+html.dark .border-rose-200,
+html.dark .border-rose-100 {
+  border-color: rgba(251, 113, 133, 0.32);
 }
 
-/* Indigo / violet accents */
+/* Other subject / status accents (subjects, badges, cards) */
+html.dark .text-indigo-600 {
+  color: #a5b4fc;
+}
+html.dark .text-violet-600,
+html.dark .text-violet-800 {
+  color: #c4b5fd;
+}
+html.dark .text-purple-600,
+html.dark .text-purple-700 {
+  color: #d8b4fe;
+}
+html.dark .text-fuchsia-600,
+html.dark .text-fuchsia-800 {
+  color: #f0abfc;
+}
+html.dark .text-pink-600,
+html.dark .text-pink-800 {
+  color: #f9a8d4;
+}
+html.dark .text-sky-600,
+html.dark .text-sky-800 {
+  color: #7dd3fc;
+}
+html.dark .text-cyan-600,
+html.dark .text-cyan-800 {
+  color: #67e8f9;
+}
+html.dark .text-blue-600,
+html.dark .text-blue-800 {
+  color: #93c5fd;
+}
+html.dark .text-orange-600,
+html.dark .text-orange-800 {
+  color: #fdba74;
+}
+html.dark .text-lime-700,
+html.dark .text-lime-800 {
+  color: #bef264;
+}
+html.dark .text-yellow-700,
+html.dark .text-yellow-800 {
+  color: #fde047;
+}
+html.dark .text-red-600,
+html.dark .text-red-800 {
+  color: #fca5a5;
+}
+html.dark .text-stone-600,
+html.dark .text-stone-800 {
+  color: #d6d3d1;
+}
+
 html.dark .bg-indigo-50,
+html.dark [class*="bg-indigo-50/"] {
+  background-color: rgba(99, 102, 241, 0.16);
+}
 html.dark .bg-violet-50,
-html.dark .bg-purple-50 {
-  background-color: rgba(129, 140, 248, 0.14);
+html.dark [class*="bg-violet-50/"] {
+  background-color: rgba(139, 92, 246, 0.16);
+}
+html.dark .bg-purple-50,
+html.dark [class*="bg-purple-50/"] {
+  background-color: rgba(168, 85, 247, 0.16);
+}
+html.dark .bg-fuchsia-50,
+html.dark [class*="bg-fuchsia-50/"] {
+  background-color: rgba(217, 70, 239, 0.16);
+}
+html.dark .bg-pink-50,
+html.dark [class*="bg-pink-50/"] {
+  background-color: rgba(236, 72, 153, 0.16);
+}
+html.dark .bg-sky-50,
+html.dark [class*="bg-sky-50/"] {
+  background-color: rgba(14, 165, 233, 0.16);
+}
+html.dark .bg-cyan-50,
+html.dark [class*="bg-cyan-50/"] {
+  background-color: rgba(6, 182, 212, 0.16);
+}
+html.dark .bg-blue-50,
+html.dark [class*="bg-blue-50/"] {
+  background-color: rgba(59, 130, 246, 0.16);
+}
+html.dark .bg-orange-50,
+html.dark [class*="bg-orange-50/"] {
+  background-color: rgba(249, 115, 22, 0.16);
+}
+html.dark .bg-lime-50,
+html.dark [class*="bg-lime-50/"] {
+  background-color: rgba(132, 204, 22, 0.14);
+}
+html.dark .bg-yellow-50,
+html.dark [class*="bg-yellow-50/"] {
+  background-color: rgba(234, 179, 8, 0.14);
+}
+html.dark .bg-red-50,
+html.dark [class*="bg-red-50/"] {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+html.dark .bg-stone-50,
+html.dark [class*="bg-stone-50/"] {
+  background-color: rgba(168, 162, 158, 0.12);
+}
+
+/* Tinted card borders stay subtle in dark */
+html.dark [class*="border-indigo-100"],
+html.dark [class*="border-violet-100"],
+html.dark [class*="border-fuchsia-100"],
+html.dark [class*="border-pink-100"],
+html.dark [class*="border-sky-100"],
+html.dark [class*="border-cyan-100"],
+html.dark [class*="border-blue-100"],
+html.dark [class*="border-orange-100"],
+html.dark [class*="border-lime-100"],
+html.dark [class*="border-yellow-100"],
+html.dark [class*="border-red-100"],
+html.dark [class*="border-purple-100"],
+html.dark [class*="border-stone-200"] {
+  border-color: #2a3d5c;
+}
+
+/* Hover states (Tailwind hover: utilities otherwise stay light) */
+html.dark [class*="hover:bg-slate-50"]:hover,
+html.dark [class*="hover:bg-slate-100"]:hover {
+  background-color: var(--d-surface-2);
+}
+
+html.dark [class*="hover:bg-slate-200"]:hover {
+  background-color: var(--d-surface-3);
+}
+
+html.dark [class*="hover:bg-teal-50"]:hover,
+html.dark [class*="hover:bg-teal-100"]:hover {
+  background-color: rgba(20, 184, 166, 0.2);
+}
+
+html.dark [class*="hover:bg-emerald-50"]:hover,
+html.dark [class*="hover:bg-emerald-100"]:hover {
+  background-color: rgba(16, 185, 129, 0.2);
+}
+
+html.dark [class*="hover:bg-rose-50"]:hover,
+html.dark [class*="hover:bg-rose-100"]:hover {
+  background-color: rgba(244, 63, 94, 0.2);
+}
+
+html.dark [class*="hover:bg-indigo-50"]:hover {
+  background-color: rgba(99, 102, 241, 0.22);
+}
+html.dark [class*="hover:bg-violet-50"]:hover {
+  background-color: rgba(139, 92, 246, 0.22);
+}
+html.dark [class*="hover:bg-fuchsia-50"]:hover {
+  background-color: rgba(217, 70, 239, 0.22);
+}
+html.dark [class*="hover:bg-cyan-50"]:hover {
+  background-color: rgba(6, 182, 212, 0.22);
+}
+html.dark [class*="hover:bg-orange-50"]:hover {
+  background-color: rgba(249, 115, 22, 0.22);
+}
+html.dark [class*="hover:bg-sky-50"]:hover {
+  background-color: rgba(14, 165, 233, 0.22);
+}
+
+/* Soft elevation for cards in dark mode */
+html.dark .shadow-sm,
+html.dark .shadow-md {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 26px -16px rgba(0, 0, 0, 0.6);
+}
+
+html.dark .shadow-lg,
+html.dark .shadow-xl {
+  box-shadow: 0 20px 44px -22px rgba(0, 0, 0, 0.75);
+}
+
+/* Clear keyboard focus ring */
+html.dark :focus-visible {
+  outline: 2px solid var(--d-accent);
+  outline-offset: 2px;
 }
 
 /* Native controls (dropdown lists, time inputs) follow the dark theme,
@@ -334,19 +571,19 @@ html.dark input[type="month"] {
 
 html.dark select option,
 html.dark select optgroup {
-  background-color: #111c2e;
-  color: #f1f5f9;
+  background-color: var(--d-surface);
+  color: var(--d-text);
 }
 
-/* Tinted italic placeholders */
+/* Tinted placeholders */
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #64748b;
+  color: #6f829c;
 }
 
 /* Table header cells keep a readable muted tone in dark mode */
 html.dark thead th {
-  color: #94a3b8;
+  color: var(--d-muted);
 }
 
 /* Restore readable text on colored fills (buttons, badges, hero) */
@@ -380,14 +617,14 @@ html.dark ::-webkit-scrollbar {
   height: 8px;
 }
 html.dark ::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
+  background: var(--d-bg);
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: var(--bg-accent);
+  background: var(--d-border);
   border-radius: 4px;
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-color);
+  background: var(--d-surface-3);
 }
 
 /* Role-specific scrollbar colors */
@@ -399,4 +636,85 @@ body.role-teacher ::-webkit-scrollbar-thumb {
 }
 body.role-owner ::-webkit-scrollbar-thumb {
   background: var(--accent-color);
+}
+
+/* ==================== NEW UI PREVIEW DESIGN SYSTEM ==================== */
+
+h1, h2, h3, h4 {
+  font-family: var(--font-arabic), var(--font-jakarta), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.page-wash {
+  background:
+    radial-gradient(1100px 480px at 85% -10%, rgba(20, 184, 166, 0.12), transparent 60%),
+    radial-gradient(900px 420px at 8% 0%, rgba(245, 158, 11, 0.08), transparent 60%),
+    var(--bg-primary);
+}
+html.dark .page-wash {
+  background:
+    radial-gradient(1100px 480px at 85% -10%, rgba(45, 212, 191, 0.14), transparent 60%),
+    radial-gradient(900px 420px at 8% 0%, rgba(99, 102, 241, 0.14), transparent 60%),
+    var(--bg-primary);
+}
+
+.hero-bg {
+  background:
+    radial-gradient(700px 380px at 88% 8%, rgba(45, 212, 191, 0.35), transparent 65%),
+    radial-gradient(600px 320px at 8% 92%, rgba(251, 191, 36, 0.18), transparent 65%),
+    linear-gradient(135deg, #062a2b 0%, #0b3b3a 45%, #0a2a3a 100%);
+}
+html.dark .hero-bg {
+  background:
+    radial-gradient(700px 380px at 88% 8%, rgba(45, 212, 191, 0.2), transparent 65%),
+    radial-gradient(600px 320px at 8% 92%, rgba(99, 102, 241, 0.2), transparent 65%),
+    linear-gradient(135deg, #071a26 0%, #0b2331 55%, #0a1a2c 100%);
+}
+
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 42px 42px;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 18px 40px -24px rgba(15, 23, 42, 0.25);
+}
+html.dark .glass-card {
+  background: rgba(20, 31, 53, 0.74);
+  border-color: rgba(38, 56, 85, 0.9);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 44px -24px rgba(0, 0, 0, 0.7);
+}
+
+.lift-card {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.lift-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 44px -24px rgba(13, 148, 136, 0.45);
+  border-color: rgba(45, 212, 191, 0.55);
+}
+
+.btn-glow {
+  box-shadow: 0 10px 28px -12px rgba(13, 148, 136, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+}
+
+.text-gradient {
+  background: linear-gradient(120deg, #0f766e 0%, #14b8a6 55%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-light {
+  background: linear-gradient(120deg, #ffffff 10%, #99f6e4 55%, #fcd34d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

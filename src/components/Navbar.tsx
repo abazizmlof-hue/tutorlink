@@ -24,7 +24,7 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6">
           <Link href="/" className="shrink-0">
@@ -32,12 +32,12 @@ export function Navbar() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-700">
-            <Link href="/" className="rounded-lg px-3 py-2 hover:bg-slate-100 hover:text-teal-700 transition">
+            <Link href="/" className="rounded-xl px-3 py-2 hover:bg-teal-50 hover:text-teal-700 transition">
               {t.nav.home}
             </Link>
             <Link
               href="/teachers"
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 hover:bg-slate-100 hover:text-teal-700 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 hover:bg-teal-50 hover:text-teal-700 transition"
             >
               <Search className="h-4 w-4" />
               {t.nav.search}
@@ -45,7 +45,7 @@ export function Navbar() {
             {(!user || user.role === "NORMAL_USER") && (
               <Link
                 href="/join-teacher"
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-teal-700 bg-teal-50 hover:bg-teal-100 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-teal-700 bg-teal-50/80 ring-1 ring-teal-100 hover:bg-teal-100 transition"
               >
                 <GraduationCap className="h-4 w-4" />
                 {t.nav.joinTeacher}
@@ -103,7 +103,7 @@ export function Navbar() {
               {user.role === "TEACHER" && (
                 <Link
                   href="/teacher"
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-teal-800 transition"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-teal-700 to-teal-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white btn-glow hover:brightness-110 transition"
                 >
                   <LayoutDashboard className="h-4 w-4" />
                   {t.nav.teacherDashboard}
@@ -126,13 +126,13 @@ export function Navbar() {
             <div className="hidden sm:flex items-center gap-2">
               <Link
                 href="/auth/signin"
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
+                className="rounded-xl border border-slate-200 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-700 transition"
               >
                 {t.nav.signIn}
               </Link>
               <Link
                 href="/auth/signup"
-                className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 shadow-sm transition"
+                className="rounded-xl bg-gradient-to-l from-teal-700 to-teal-600 px-4 py-2 text-sm font-semibold text-white btn-glow hover:brightness-110 transition"
               >
                 {t.nav.signUp}
               </Link>

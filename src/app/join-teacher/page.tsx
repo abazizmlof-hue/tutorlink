@@ -204,7 +204,7 @@ export default function JoinTeacherPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col page-wash">
       <Navbar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-8 space-y-12">
@@ -214,7 +214,7 @@ export default function JoinTeacherPage() {
             <Sparkles className="h-3.5 w-3.5" />
             {lang === "ar" ? "خطط الاشتراك للأساتذة" : "Teacher Subscription Plans"}
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
             {lang === "ar" ? "انضم كأستاذ في TutorLink" : "Join TutorLink as a Teacher"}
           </h1>
           <p className="text-sm sm:text-base text-slate-600">
@@ -229,7 +229,7 @@ export default function JoinTeacherPage() {
           {/* Monthly Plan */}
           <div
             onClick={() => choosePlan("MONTHLY")}
-            className={`cursor-pointer rounded-3xl border-2 bg-white p-7 transition ${
+            className={`cursor-pointer rounded-3xl border-2 bg-white p-7 lift-card ${
               selectedPlan === "MONTHLY"
                 ? "border-teal-600 shadow-lg shadow-teal-900/5"
                 : "border-slate-200 hover:border-slate-300"
@@ -280,7 +280,7 @@ export default function JoinTeacherPage() {
           {/* Yearly Plan */}
           <div
             onClick={() => choosePlan("YEARLY")}
-            className={`relative cursor-pointer rounded-3xl border-2 bg-white p-7 transition ${
+            className={`relative cursor-pointer rounded-3xl border-2 bg-white p-7 lift-card ${
               selectedPlan === "YEARLY"
                 ? "border-amber-500 shadow-xl shadow-amber-900/10"
                 : "border-amber-300 hover:border-amber-400"

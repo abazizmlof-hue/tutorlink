@@ -8,9 +8,17 @@ import { TutorLinkLogo } from "./TutorLinkLogo";
 export function Footer() {
   const { lang, t } = useApp();
 
+  const links = [
+    { href: "/teachers", label: t.nav.search },
+    { href: "/join-teacher", label: t.nav.joinTeacher },
+    { href: "/auth/signin", label: t.nav.signIn },
+    { href: "/auth/signup", label: t.nav.signUp },
+  ];
+
   return (
-    <footer className="border-t border-slate-200 bg-slate-900 text-slate-300 mt-20">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer className="relative overflow-hidden border-t border-teal-900/40 bg-gradient-to-b from-[#071a21] via-[#0a1f2c] to-[#081420] text-slate-300 mt-20">
+      <div className="pointer-events-none absolute -top-24 end-0 h-64 w-64 rounded-full bg-teal-500/10 blur-3xl" />
+      <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           <div className="md:col-span-2 space-y-4">
             <TutorLinkLogo dark />
@@ -29,26 +37,13 @@ export function Footer() {
               {lang === "ar" ? "روابط سريعة" : lang === "fr" ? "Liens rapides" : "Quick Links"}
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link href="/teachers" className="hover:text-teal-400 transition">
-                  {t.nav.search}
-                </Link>
-              </li>
-              <li>
-                <Link href="/join-teacher" className="hover:text-teal-400 transition">
-                  {t.nav.joinTeacher}
-                </Link>
-              </li>
-              <li>
-                <Link href="/auth/signin" className="hover:text-teal-400 transition">
-                  {t.nav.signIn}
-                </Link>
-              </li>
-              <li>
-                <Link href="/auth/signup" className="hover:text-teal-400 transition">
-                  {t.nav.signUp}
-                </Link>
-              </li>
+              {links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="text-slate-300 hover:text-teal-300 transition">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -64,7 +59,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="mt-10 border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>© {new Date().getFullYear()} TutorLink Algeria. All rights reserved.</p>
           <p>{lang === "ar" ? "منصة آمنة وموثوقة للأساتذة والتلاميذ وأولياء الأمور" : "Trusted Educational Platform"}</p>
         </div>

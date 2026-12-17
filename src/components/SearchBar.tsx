@@ -130,7 +130,7 @@ export function SearchBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-lg shadow-slate-900/5"
+      className="rounded-3xl p-4 sm:p-6 glass-card"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {/* Subject */}
@@ -139,7 +139,7 @@ export function SearchBar({
           <select
             value={filters.subjectId}
             onChange={(e) => setFilters((p) => ({ ...p, subjectId: e.target.value }))}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-teal-600 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15 transition"
           >
             <option value="">{t.search.allSubjects}</option>
             {subjects.map((s) => (
@@ -158,7 +158,7 @@ export function SearchBar({
             onChange={(e) =>
               setFilters((p) => ({ ...p, levelId: e.target.value, schoolYearId: "" }))
             }
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-teal-600 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15 transition"
           >
             <option value="">{t.search.allLevels}</option>
             {levels.map((l) => (
@@ -175,7 +175,7 @@ export function SearchBar({
           <select
             value={filters.schoolYearId}
             onChange={(e) => setFilters((p) => ({ ...p, schoolYearId: e.target.value }))}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-teal-600 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15 transition"
           >
             <option value="">{t.search.allYears}</option>
             {availableYears.map((y) => (
@@ -194,7 +194,7 @@ export function SearchBar({
             onChange={(e) =>
               setFilters((p) => ({ ...p, wilayaId: e.target.value, communeId: "" }))
             }
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-teal-600 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15 transition"
           >
             <option value="">{t.search.allWilayas}</option>
             {wilayas.map((w) => (
@@ -212,7 +212,7 @@ export function SearchBar({
             value={filters.communeId}
             disabled={!filters.wilayaId}
             onChange={(e) => setFilters((p) => ({ ...p, communeId: e.target.value }))}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 disabled:opacity-50 focus:border-teal-600 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 disabled:opacity-50 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15 transition"
           >
             <option value="">{t.search.allCommunes}</option>
             {availableCommunes.map((c) => (
@@ -227,7 +227,7 @@ export function SearchBar({
         <div className="flex flex-col justify-end">
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-teal-800 transition cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-teal-700 to-teal-600 px-4 py-2.5 text-sm font-bold text-white btn-glow hover:brightness-110 transition cursor-pointer"
           >
             <Search className="h-4 w-4" />
             {t.search.searchBtn}

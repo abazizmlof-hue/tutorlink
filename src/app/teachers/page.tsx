@@ -73,7 +73,7 @@ function TeachersSearchContent() {
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{t.search.title}</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">{t.search.title}</h1>
         <p className="mt-1 text-sm text-slate-600">
           {lang === "ar"
             ? "يتم عرض الأساتذة ذوي الاشتراكات النشطة فقط لضمان جودة الخدمة"
@@ -122,7 +122,7 @@ function TeachersSearchContent() {
 
 export default function TeachersPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col page-wash">
       <Navbar />
       <Suspense fallback={<div className="p-12 text-center text-slate-500">جاري التحميل...</div>}>
         <TeachersSearchContent />

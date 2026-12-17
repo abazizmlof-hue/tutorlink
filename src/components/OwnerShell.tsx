@@ -91,7 +91,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col lg:flex-row">
+    <div className="min-h-screen page-wash flex flex-col lg:flex-row">
       {/* Separate Owner Sidebar */}
       <aside className="lg:w-68 bg-slate-950 text-slate-200 shrink-0 flex flex-col justify-between p-5">
         <div className="space-y-6">

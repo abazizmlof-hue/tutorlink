@@ -84,7 +84,7 @@ export function TeacherShell({
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen page-wash">
         <Navbar />
         <div className="p-12 text-center text-slate-500">...</div>
       </div>
@@ -93,9 +93,9 @@ export function TeacherShell({
 
   if (!user || (user.role !== "TEACHER" && user.role !== "OWNER") || !user.teacherProfile) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen page-wash">
         <Navbar />
-        <div className="mx-auto max-w-lg my-20 rounded-3xl border border-slate-200 bg-white p-8 text-center space-y-4">
+        <div className="mx-auto max-w-lg my-20 rounded-3xl glass-card p-8 text-center space-y-4">
           <h1 className="text-xl font-extrabold text-slate-900">
             {lang === "ar" ? "لوحة تحكم الأستاذ" : "Teacher Dashboard"}
           </h1>
@@ -125,7 +125,7 @@ export function TeacherShell({
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen page-wash">
       <Navbar />
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {!hasActiveSubscription && (

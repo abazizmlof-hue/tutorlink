@@ -42,15 +42,15 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col page-wash">
       <Navbar />
       <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm space-y-6">
+        <div className="w-full max-w-md rounded-3xl p-8 glass-card space-y-6">
           <div className="text-center space-y-2">
             <div className="flex justify-center">
               <TutorLinkLogo />
             </div>
-            <h1 className="text-2xl font-extrabold text-slate-900">
+            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
               {lang === "ar" ? "إنشاء حساب جديد" : lang === "fr" ? "Créer un compte" : "Create Account"}
             </h1>
             <p className="text-sm text-slate-500">
@@ -62,7 +62,7 @@ export default function SignUpPage() {
 
           <a
             href="/api/auth/google"
-            className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition"
+            className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm font-bold text-slate-700 hover:border-teal-300 hover:bg-teal-50/50 transition"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -92,7 +92,7 @@ export default function SignUpPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={lang === "ar" ? "مثال: محمد أمين" : "Full name"}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15 transition"
               />
             </div>
             <div>
@@ -105,7 +105,7 @@ export default function SignUpPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15 transition"
               />
             </div>
             <div>
@@ -119,13 +119,13 @@ export default function SignUpPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15 transition"
               />
             </div>
             <button
               disabled={loading}
               type="submit"
-              className="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-60 transition cursor-pointer"
+              className="w-full rounded-xl bg-gradient-to-l from-teal-700 to-teal-600 py-3 text-sm font-bold text-white btn-glow hover:brightness-110 disabled:opacity-60 transition cursor-pointer"
             >
               {loading ? "..." : lang === "ar" ? "إنشاء حساب" : "Create Account"}
             </button>
