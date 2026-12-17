@@ -24,6 +24,25 @@ html.dark {
   background-color: #0b1220;
 }
 
+/* ==================== LOGO ANIMATION ==================== */
+
+@keyframes tl-logo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tl-logo-spin {
+  animation: tl-logo-spin 18s linear infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-logo-spin {
+    animation: none;
+  }
+}
+
 /* ==================== ROLE-BASED THEMES ==================== */
 
 /* Guest / Default (Slate) */
