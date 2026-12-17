@@ -14,17 +14,24 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Menu,
   Receipt,
   Settings,
   ShieldAlert,
   ShieldCheck,
   Users,
+  X,
 } from "lucide-react";
 
 export function OwnerShell({ children }: { children: React.ReactNode }) {
   const { lang, setLang, user, authLoading, signOut } = useApp();
   const pathname = usePathname();
   const [pendingCount, setPendingCount] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!user || user.role !== "OWNER") return;
@@ -92,70 +99,101 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
     { href: "/owner/settings", labelAr: "الإعدادات", labelEn: "Settings", icon: Settings },
   ];
 
+  const sidebar = (onNavigate?: () => void) => (
+    <>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <Link href="/owner" onClick={onNavigate}>
+            <TutorLinkLogo dark size="sm" />
+          </Link>
+          <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-300">
+            OWNER
+          </span>
+        </div>
+
+        <nav className="space-y-1">
+          {nav.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition ${
+                  active
+                    ? "bg-teal-600 text-white"
+                    : "text-slate-300 hover:bg-slate-900 hover:text-white"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{lang === "ar" ? item.labelAr : item.labelEn}</span>
+                {item.href === "/owner/requests" && pendingCount > 0 && (
+                  <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-extrabold text-white">
+                    {pendingCount > 99 ? "99+" : pendingCount}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="mt-8 pt-4 border-t border-slate-800 space-y-2 text-xs">
+        <Link
+          href="/"
+          onClick={onNavigate}
+          className="flex items-center justify-between rounded-xl bg-slate-900 px-3 py-2.5 text-slate-300 hover:text-white"
+        >
+          <span>{lang === "ar" ? "عرض الموقع العام" : "Public Site"}</span>
+          <ExternalLink className="h-3.5 w-3.5" />
+        </Link>
+        <div className="flex items-center justify-between px-2 pt-2">
+          <span className="truncate text-slate-400">{user.email}</span>
+          <button onClick={signOut} className="text-rose-400 hover:text-rose-300" title="Sign Out">
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col lg:flex-row">
-      {/* Separate Owner Sidebar */}
-      <aside className="lg:w-68 bg-slate-950 text-slate-200 shrink-0 flex flex-col justify-between p-5">
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <Link href="/owner">
-              <TutorLinkLogo dark size="sm" />
-            </Link>
-            <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-300">
-              OWNER
-            </span>
-          </div>
-
-          <nav className="space-y-1">
-            {nav.map((item) => {
-              const Icon = item.icon;
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition ${
-                    active
-                      ? "bg-teal-600 text-white"
-                      : "text-slate-300 hover:bg-slate-900 hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{lang === "ar" ? item.labelAr : item.labelEn}</span>
-                  {item.href === "/owner/requests" && pendingCount > 0 && (
-                    <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-extrabold text-white">
-                      {pendingCount > 99 ? "99+" : pendingCount}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="mt-8 pt-4 border-t border-slate-800 space-y-2 text-xs">
-          <Link
-            href="/"
-            className="flex items-center justify-between rounded-xl bg-slate-900 px-3 py-2.5 text-slate-300 hover:text-white"
-          >
-            <span>{lang === "ar" ? "عرض الموقع العام" : "Public Site"}</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
-          <div className="flex items-center justify-between px-2 pt-2">
-            <span className="truncate text-slate-400">{user.email}</span>
-            <button onClick={signOut} className="text-rose-400 hover:text-rose-300" title="Sign Out">
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+      {/* Separate Owner Sidebar (desktop) */}
+      <aside className="hidden lg:flex lg:w-68 bg-slate-950 text-slate-200 shrink-0 flex-col justify-between p-5">
+        {sidebar()}
       </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50">
+          <button
+            aria-label={lang === "ar" ? "إغلاق القائمة" : "Close menu"}
+            className="absolute inset-0 bg-slate-950/60"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="absolute inset-y-0 start-0 w-72 max-w-[85vw] overflow-y-auto bg-slate-950 text-slate-200 flex flex-col justify-between p-5 shadow-2xl">
+            {sidebar(() => setMobileOpen(false))}
+          </aside>
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-slate-400">TutorLink Admin Console</p>
-            <p className="text-sm font-extrabold text-slate-900">{user.name}</p>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden rounded-xl border border-slate-200 p-2 text-slate-700"
+              aria-label={lang === "ar" ? "القائمة" : "Menu"}
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <div>
+              <p className="text-xs font-bold text-slate-400">TutorLink Admin Console</p>
+              <p className="text-sm font-extrabold text-slate-900">{user.name}</p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <select
