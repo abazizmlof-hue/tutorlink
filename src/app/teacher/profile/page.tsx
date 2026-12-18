@@ -50,6 +50,9 @@ export default function TeacherProfileManagePage() {
   const [communeId, setCommuneId] = useState("");
   const [subjectIds, setSubjectIds] = useState<string[]>([]);
   const [schoolYearIds, setSchoolYearIds] = useState<string[]>([]);
+  const [editSubjects, setEditSubjects] = useState(false);
+  const [editLevels, setEditLevels] = useState(false);
+  const [editLocation, setEditLocation] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
 
@@ -125,6 +128,10 @@ export default function TeacherProfileManagePage() {
           });
           setSubjectIds(cleanSubjects);
           setSchoolYearIds(cleanYears);
+          // Prefilled data from the join request/profile needs no re-selection
+          setEditSubjects(cleanSubjects.length === 0);
+          setEditLevels(cleanYears.length === 0);
+          setEditLocation(!(prof.wilayaId && prof.communeId));
           setAvatarUrl(prof.avatarUrl || null);
         }
       })
@@ -180,6 +187,31 @@ export default function TeacherProfileManagePage() {
         })
       ),
     [levels, subjectIds, subjects]
+  );
+
+  const selectedSubjects = useMemo(
+    () => subjects.filter((s) => subjectIds.includes(s.id)),
+    [subjects, subjectIds]
+  );
+
+  const allSchoolYears = useMemo(
+    () => levels.flatMap((l) => l.schoolYears),
+    [levels]
+  );
+
+  const selectedSchoolYears = useMemo(
+    () => allSchoolYears.filter((y) => schoolYearIds.includes(y.id)),
+    [allSchoolYears, schoolYearIds]
+  );
+
+  const selectedWilaya = useMemo(
+    () => wilayas.find((w) => w.id === wilayaId) || null,
+    [wilayas, wilayaId]
+  );
+
+  const selectedCommune = useMemo(
+    () => communes.find((c) => c.id === communeId) || null,
+    [communes, communeId]
   );
 
   const toggleSubject = (subject: MetaSubject) => {
@@ -429,101 +461,198 @@ export default function TeacherProfileManagePage() {
 
             {/* Subjects */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-2">
-                {lang === "ar" ? "المواد الدراسية" : "Subjects"}
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {subjectOptions.map((s) => {
-                  const selected = subjectIds.includes(s.id);
-                  return (
-                    <button
-                      type="button"
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  {lang === "ar" ? "المواد الدراسية" : "Subjects"}
+                </label>
+                {subjectIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setEditSubjects((p) => !p)}
+                    className="text-xs font-bold text-teal-700 hover:underline"
+                  >
+                    {editSubjects
+                      ? lang === "ar"
+                        ? "تم"
+                        : "Done"
+                      : lang === "ar"
+                        ? "تعديل"
+                        : "Edit"}
+                  </button>
+                )}
+              </div>
+              {!editSubjects && subjectIds.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {selectedSubjects.map((s) => (
+                    <span
                       key={s.id}
-                      onClick={() => toggleSubject(s)}
-                      className={`rounded-xl px-3.5 py-2 text-xs font-bold border transition cursor-pointer ${
-                        selected
-                          ? "bg-teal-700 text-white border-teal-700"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                      }`}
+                      className="rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white"
                     >
                       {pickName(s, lang)}
-                    </button>
-                  );
-                })}
-              </div>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {subjectOptions.map((s) => {
+                    const selected = subjectIds.includes(s.id);
+                    return (
+                      <button
+                        type="button"
+                        key={s.id}
+                        onClick={() => toggleSubject(s)}
+                        className={`rounded-xl px-3.5 py-2 text-xs font-bold border transition cursor-pointer ${
+                          selected
+                            ? "bg-teal-700 text-white border-teal-700"
+                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                        }`}
+                      >
+                        {pickName(s, lang)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Education Levels & School Years */}
             <div className="space-y-3">
-              <label className="block text-xs font-bold text-slate-700">
-                {lang === "ar" ? "السنوات والمستويات الدراسية" : "Education Levels & School Years"}
-              </label>
-              {visibleLevels.map((lvl) => (
-                <div key={lvl.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-xs font-extrabold text-slate-800 mb-2">{pickName(lvl, lang)}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {lvl.schoolYears.map((yr) => {
-                      const selected = schoolYearIds.includes(yr.id);
-                      return (
-                        <button
-                          type="button"
-                          key={yr.id}
-                          onClick={() => toggleSchoolYear(yr.id)}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-bold border transition cursor-pointer ${
-                            selected
-                              ? "bg-slate-900 text-white border-slate-900"
-                              : "bg-white text-slate-700 border-slate-200"
-                          }`}
-                        >
-                          {pickName(yr, lang)}
-                        </button>
-                      );
-                    })}
-                  </div>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-700">
+                  {lang === "ar" ? "السنوات والمستويات الدراسية" : "Education Levels & School Years"}
+                </label>
+                {schoolYearIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setEditLevels((p) => !p)}
+                    className="text-xs font-bold text-teal-700 hover:underline"
+                  >
+                    {editLevels
+                      ? lang === "ar"
+                        ? "تم"
+                        : "Done"
+                      : lang === "ar"
+                        ? "تعديل"
+                        : "Edit"}
+                  </button>
+                )}
+              </div>
+              {!editLevels && schoolYearIds.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {selectedSchoolYears.map((yr) => (
+                    <span
+                      key={yr.id}
+                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white"
+                    >
+                      {pickName(yr, lang)}
+                    </span>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                visibleLevels.map((lvl) => (
+                  <div key={lvl.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <p className="text-xs font-extrabold text-slate-800 mb-2">{pickName(lvl, lang)}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {lvl.schoolYears.map((yr) => {
+                        const selected = schoolYearIds.includes(yr.id);
+                        return (
+                          <button
+                            type="button"
+                            key={yr.id}
+                            onClick={() => toggleSchoolYear(yr.id)}
+                            className={`rounded-lg px-3 py-1.5 text-xs font-bold border transition cursor-pointer ${
+                              selected
+                                ? "bg-slate-900 text-white border-slate-900"
+                                : "bg-white text-slate-700 border-slate-200"
+                            }`}
+                          >
+                            {pickName(yr, lang)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
 
             {/* Location & Privacy */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {lang === "ar" ? "الولاية" : "Wilaya"}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-700">
+                  {lang === "ar" ? "الموقع (الولاية والبلدية)" : "Location (Wilaya & Commune)"}
                 </label>
-                <select
-                  value={wilayaId}
-                  onChange={(e) => {
-                    setWilayaId(e.target.value);
-                    setCommuneId("");
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                >
-                  <option value="">{lang === "ar" ? "اختر الولاية" : "Select Wilaya"}</option>
-                  {wilayas.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.code} - {pickName(w, lang)}
-                    </option>
-                  ))}
-                </select>
+                {wilayaId && communeId && (
+                  <button
+                    type="button"
+                    onClick={() => setEditLocation((p) => !p)}
+                    className="text-xs font-bold text-teal-700 hover:underline"
+                  >
+                    {editLocation
+                      ? lang === "ar"
+                        ? "تم"
+                        : "Done"
+                      : lang === "ar"
+                        ? "تعديل"
+                        : "Edit"}
+                  </button>
+                )}
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {lang === "ar" ? "البلدية" : "Commune"}
-                </label>
-                <select
-                  value={communeId}
-                  disabled={!wilayaId}
-                  onChange={(e) => setCommuneId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm disabled:opacity-50"
-                >
-                  <option value="">{lang === "ar" ? "اختر البلدية" : "Select Commune"}</option>
-                  {communes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {pickName(c, lang)}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {!editLocation && wilayaId && communeId ? (
+                <div className="flex flex-wrap gap-2">
+                  {selectedWilaya && (
+                    <span className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-800 border border-slate-200">
+                      {selectedWilaya.code} - {pickName(selectedWilaya, lang)}
+                    </span>
+                  )}
+                  {selectedCommune && (
+                    <span className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-800 border border-slate-200">
+                      {pickName(selectedCommune, lang)}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      {lang === "ar" ? "الولاية" : "Wilaya"}
+                    </label>
+                    <select
+                      value={wilayaId}
+                      onChange={(e) => {
+                        setWilayaId(e.target.value);
+                        setCommuneId("");
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+                    >
+                      <option value="">{lang === "ar" ? "اختر الولاية" : "Select Wilaya"}</option>
+                      {wilayas.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.code} - {pickName(w, lang)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      {lang === "ar" ? "البلدية" : "Commune"}
+                    </label>
+                    <select
+                      value={communeId}
+                      disabled={!wilayaId}
+                      onChange={(e) => setCommuneId(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm disabled:opacity-50"
+                    >
+                      <option value="">{lang === "ar" ? "اختر البلدية" : "Select Commune"}</option>
+                      {communes.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {pickName(c, lang)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

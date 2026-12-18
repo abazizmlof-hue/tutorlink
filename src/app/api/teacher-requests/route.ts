@@ -95,6 +95,20 @@ export async function POST(req: Request) {
       : [];
     const subjectIds = subjectRows.map((s) => s.id);
     const schoolYearIds = yearRows.map((y) => y.id);
+    if (requestType === RequestType.NEW_TEACHER) {
+      if (!wilayaId || !communeId) {
+        return NextResponse.json(
+          { error: "يرجى اختيار الولاية والبلدية" },
+          { status: 400 }
+        );
+      }
+      if (subjectIds.length === 0 || schoolYearIds.length === 0) {
+        return NextResponse.json(
+          { error: "يرجى اختيار مادة واحدة على الأقل ومستوى أو سنة دراسية واحدة على الأقل" },
+          { status: 400 }
+        );
+      }
+    }
     const levelError = await validateSubjectLevels(prisma, subjectIds, schoolYearIds);
     if (levelError) {
       return NextResponse.json({ error: levelError }, { status: 400 });

@@ -233,6 +233,10 @@ export default function JoinTeacherPage() {
       notifyError(lang === "ar" ? "يرجى تسجيل الدخول أولاً" : "Please sign in first");
       return;
     }
+    if (!wilayaId || !communeId) {
+      notifyError(lang === "ar" ? "اختر الولاية والبلدية" : "Select your wilaya and commune");
+      return;
+    }
     if (subjectIds.length === 0) {
       notifyError(lang === "ar" ? "اختر مادة واحدة على الأقل" : "Select at least one subject");
       return;
@@ -675,6 +679,7 @@ export default function JoinTeacherPage() {
                       {lang === "ar" ? "الولاية" : "Wilaya"}
                     </label>
                     <select
+                      required
                       value={wilayaId}
                       onChange={(e) => {
                         setWilayaId(e.target.value);
@@ -695,6 +700,7 @@ export default function JoinTeacherPage() {
                       {lang === "ar" ? "البلدية" : "Commune"}
                     </label>
                     <select
+                      required
                       value={communeId}
                       disabled={!wilayaId}
                       onChange={(e) => setCommuneId(e.target.value)}
