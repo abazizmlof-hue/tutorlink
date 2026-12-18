@@ -11,7 +11,6 @@ import { getSubjectVisual } from "@/components/SubjectIcon";
 import { pickName } from "@/lib/i18n";
 import {
   FREE_OFFER_END_DATE,
-  FREE_OFFER_START_DATE,
   FREE_OFFER_TRIAL_DAYS,
   getFreeOfferDaysLeft,
   isFreeOfferActive,
@@ -157,10 +156,10 @@ export default function HomePage() {
             {offer.active && (
               <p className="mt-4 text-xs font-bold text-emerald-200">
                 {lang === "ar"
-                  ? `تجربة مجانية ${FREE_OFFER_TRIAL_DAYS} يوم · بداية العرض: ${FREE_OFFER_START_DATE} · نهاية العرض: ${FREE_OFFER_END_DATE} · باقي ${offer.daysLeft} يوم`
+                  ? `تجربة مجانية ${FREE_OFFER_TRIAL_DAYS} يوم تبدأ من تاريخ تسجيلك · العرض متاح حتى ${FREE_OFFER_END_DATE} · باقي ${offer.daysLeft} يوم`
                   : lang === "fr"
-                    ? `Essai gratuit de ${FREE_OFFER_TRIAL_DAYS} jours · du ${FREE_OFFER_START_DATE} au ${FREE_OFFER_END_DATE} · ${offer.daysLeft} jours restants`
-                    : `Free ${FREE_OFFER_TRIAL_DAYS}-day trial · ${FREE_OFFER_START_DATE} to ${FREE_OFFER_END_DATE} · ${offer.daysLeft} days left`}
+                    ? `Essai gratuit de ${FREE_OFFER_TRIAL_DAYS} jours à partir de votre date d'inscription · offre jusqu'au ${FREE_OFFER_END_DATE} · ${offer.daysLeft} jours restants`
+                    : `Free ${FREE_OFFER_TRIAL_DAYS}-day trial from your registration date · offer until ${FREE_OFFER_END_DATE} · ${offer.daysLeft} days left`}
               </p>
             )}
           </div>
@@ -346,8 +345,8 @@ export default function HomePage() {
                   </Link>
                   <p className="text-xs font-bold text-emerald-200">
                     {lang === "ar"
-                      ? `بداية العرض: ${FREE_OFFER_START_DATE} · نهاية العرض: ${FREE_OFFER_END_DATE} · باقي ${offer.daysLeft} يوم`
-                      : `Offer start: ${FREE_OFFER_START_DATE} · Offer end: ${FREE_OFFER_END_DATE} · ${offer.daysLeft} days left`}
+                      ? `تجربة ${FREE_OFFER_TRIAL_DAYS} يوم من تاريخ تسجيلك · العرض متاح حتى ${FREE_OFFER_END_DATE} · باقي ${offer.daysLeft} يوم`
+                      : `${FREE_OFFER_TRIAL_DAYS}-day trial from your registration date · offer until ${FREE_OFFER_END_DATE} · ${offer.daysLeft} days left`}
                   </p>
                 </>
               )}

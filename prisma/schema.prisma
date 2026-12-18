@@ -241,6 +241,7 @@ model TeacherProfile {
   isFeatured           Boolean            @default(false)
   isSearchVisible      Boolean            @default(false)
   trialEndsAt          DateTime?
+  ip                   String?
   profileViews         Int                @default(0)
   averageRating        Float              @default(0)
   totalReviews         Int                @default(0)
@@ -258,6 +259,7 @@ model TeacherProfile {
 
   @@index([wilayaId, communeId])
   @@index([isSearchVisible, isFeatured])
+  @@index([ip])
 }
 
 model TeacherSubject {
@@ -321,6 +323,7 @@ model TeacherRequest {
   paymentProofUrl String?
   paymentNote     String        @default("")
   isFreeTrial     Boolean       @default(false)
+  ip              String?
   status          RequestStatus @default(PENDING)
   ownerNote       String        @default("")
   reviewedAt      DateTime?
@@ -330,6 +333,7 @@ model TeacherRequest {
   payment Payment?
 
   @@index([status, createdAt])
+  @@index([ip])
 }
 
 model Subscription {

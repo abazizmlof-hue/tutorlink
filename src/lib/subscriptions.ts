@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { PlanType, SubscriptionStatus } from "@prisma/client";
 import { createNotification, notifyOwners } from "./notifications";
+import { getTrialStartDate } from "./free-offer";
 
 export const PLAN_DURATION_DAYS: Record<PlanType, number> = {
   MONTHLY: 30,
@@ -54,7 +55,7 @@ export async function syncExpiredSubscriptions() {
         data: { status: SubscriptionStatus.EXPIRED },
       });
 
-      // Check if teacher has another active subscription before hiding
+      // Check if teacher has another active subscription or a live free trial before hiding
       const otherActive = await tx.subscription.findFirst({
         where: {
           teacherId: sub.teacherId,
@@ -62,8 +63,13 @@ export async function syncExpiredSubscriptions() {
           endDate: { gt: now },
         },
       });
+      const profile = await tx.teacherProfile.findUnique({
+        where: { id: sub.teacherId },
+        select: { trialEndsAt: true },
+      });
+      const trialActive = Boolean(profile?.trialEndsAt && profile.trialEndsAt > now);
 
-      if (!otherActive) {
+      if (!otherActive && !trialActive) {
         await tx.teacherProfile.update({
           where: { id: sub.teacherId },
           data: { isSearchVisible: false },
@@ -148,10 +154,53 @@ export async function getTeacherSubscriptionSummary(teacherId: string) {
   await syncExpiredSubscriptions();
   const now = new Date();
 
-  const latestSub = await prisma.subscription.findFirst({
-    where: { teacherId },
-    orderBy: { endDate: "desc" },
-  });
+  const [latestSub, profile] = await Promise.all([
+    prisma.subscription.findFirst({
+      where: { teacherId },
+      orderBy: { endDate: "desc" },
+    }),
+    prisma.teacherProfile.findUnique({
+      where: { id: teacherId },
+      select: { trialEndsAt: true },
+    }),
+  ]);
+
+  const trialEndsAt = profile?.trialEndsAt ?? null;
+  const trialActive = Boolean(trialEndsAt && trialEndsAt.getTime() > now.getTime());
+  const trial = trialEndsAt
+    ? {
+        startDate: getTrialStartDate(trialEndsAt),
+        endDate: trialEndsAt,
+        daysRemaining: trialActive ? getDaysRemaining(trialEndsAt, now) : 0,
+        active: trialActive,
+      }
+    : null;
+
+  const isSubActive = Boolean(
+    latestSub &&
+      latestSub.status === SubscriptionStatus.ACTIVE &&
+      latestSub.endDate.getTime() > now.getTime()
+  );
+
+  if (isSubActive && latestSub) {
+    return {
+      hasActive: true,
+      status: latestSub.status,
+      daysRemaining: getDaysRemaining(latestSub.endDate, now),
+      subscription: latestSub,
+      trial,
+    };
+  }
+
+  if (trialActive && trial) {
+    return {
+      hasActive: true,
+      status: "TRIAL" as const,
+      daysRemaining: trial.daysRemaining,
+      subscription: null,
+      trial,
+    };
+  }
 
   if (!latestSub) {
     return {
@@ -159,17 +208,15 @@ export async function getTeacherSubscriptionSummary(teacherId: string) {
       status: "NONE" as const,
       daysRemaining: 0,
       subscription: null,
+      trial,
     };
   }
 
-  const isActive =
-    latestSub.status === SubscriptionStatus.ACTIVE && latestSub.endDate.getTime() > now.getTime();
-  const daysRemaining = isActive ? getDaysRemaining(latestSub.endDate, now) : 0;
-
   return {
-    hasActive: isActive,
+    hasActive: false,
     status: latestSub.status,
-    daysRemaining,
+    daysRemaining: 0,
     subscription: latestSub,
+    trial,
   };
 }

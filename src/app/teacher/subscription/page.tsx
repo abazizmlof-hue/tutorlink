@@ -20,6 +20,12 @@ interface SubData {
       endDate: string;
       status: string;
     } | null;
+    trial?: {
+      startDate: string;
+      endDate: string;
+      daysRemaining: number;
+      active: boolean;
+    } | null;
   };
   subscriptions: Array<{
     id: string;
@@ -122,6 +128,25 @@ export default function TeacherSubscriptionPage() {
                 <p className="font-extrabold text-teal-900 mt-1">
                   {SUB_STATUS_LABELS[data?.subscriptionSummary.status || "NONE"]?.[lang]} ({data?.subscriptionSummary.daysRemaining}d)
                 </p>
+              </div>
+            </div>
+          ) : data?.subscriptionSummary.trial ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+              <div className="rounded-xl bg-emerald-50 p-3">
+                <p className="text-xs text-emerald-700">{lang === "ar" ? "النوع" : "Plan"}</p>
+                <p className="font-bold mt-1">{lang === "ar" ? "تجربة مجانية" : "Free trial"}</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3">
+                <p className="text-xs text-slate-500">{lang === "ar" ? "تاريخ البداية" : "Start"}</p>
+                <p className="font-bold mt-1">{new Date(data.subscriptionSummary.trial.startDate).toLocaleDateString()}</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3">
+                <p className="text-xs text-slate-500">{lang === "ar" ? "تاريخ الانتهاء" : "End"}</p>
+                <p className="font-bold mt-1">{new Date(data.subscriptionSummary.trial.endDate).toLocaleDateString()}</p>
+              </div>
+              <div className="rounded-xl bg-teal-50 p-3">
+                <p className="text-xs text-teal-700">{lang === "ar" ? "الأيام المتبقية" : "Days left"}</p>
+                <p className="font-extrabold text-teal-900 mt-1">{data.subscriptionSummary.trial.daysRemaining}</p>
               </div>
             </div>
           ) : (

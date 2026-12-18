@@ -6,6 +6,8 @@ import { notifyOwners } from "@/lib/notifications";
 import { parseIdList } from "@/lib/teacher-request";
 import { isFreeOfferActive, FREE_OFFER_TRIAL_DAYS } from "@/lib/free-offer";
 import { validateSubjectLevels } from "@/lib/subject-levels-server";
+import { getClientIp } from "@/lib/rate-limit";
+import { normalizeIp, isTeacherIpUsed, IP_USED_ERROR } from "@/lib/ip-guard";
 import { PlanType, RequestStatus, RequestType, PaymentStatus, UserRole } from "@prisma/client";
 
 export async function GET() {
@@ -33,6 +35,7 @@ export async function POST(req: Request) {
   try {
     const user = await requireAuth();
     const formData = await req.formData();
+    const ip = normalizeIp(getClientIp(req));
 
     const planTypeRaw = String(formData.get("planType") || "MONTHLY").toUpperCase();
     const planType = planTypeRaw === "YEARLY" ? PlanType.YEARLY : PlanType.MONTHLY;
@@ -130,6 +133,13 @@ export async function POST(req: Request) {
       );
     }
 
+    // One teacher account per IP: check pending/approved requests and teacher profiles
+    if (requestType === RequestType.NEW_TEACHER && ip) {
+      if (await isTeacherIpUsed(prisma, ip, user.id)) {
+        return NextResponse.json({ error: IP_USED_ERROR }, { status: 409 });
+      }
+    }
+
     let paymentProofUrl: string | null = null;
     if (!isFreeTrial) {
       if (!(proofFile instanceof File) || proofFile.size === 0) {
@@ -175,6 +185,7 @@ export async function POST(req: Request) {
           paymentProofUrl,
           paymentNote,
           isFreeTrial,
+          ip,
           status: RequestStatus.PENDING,
         },
       });

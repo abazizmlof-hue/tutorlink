@@ -20,3 +20,20 @@ export function getFreeOfferDaysLeft(now = new Date()) {
   const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   return Math.max(1, Math.round((END_DAY_MS - todayMs) / DAY_MS));
 }
+
+/** Trial end date: 25 days from the teacher's own registration date. */
+export function getTrialEndDate(registeredAt: Date) {
+  return new Date(registeredAt.getTime() + FREE_OFFER_TRIAL_DAYS * DAY_MS);
+}
+
+/** Trial start date derived from its end date. */
+export function getTrialStartDate(trialEndsAt: Date) {
+  return new Date(trialEndsAt.getTime() - FREE_OFFER_TRIAL_DAYS * DAY_MS);
+}
+
+/** Days left until a date, counted by calendar day. Returns 0 after it passes. */
+export function getDaysLeftUntil(endDate: Date, now = new Date()) {
+  const endMs = Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate());
+  const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return Math.max(0, Math.round((endMs - todayMs) / DAY_MS));
+}

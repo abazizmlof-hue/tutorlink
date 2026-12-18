@@ -60,6 +60,7 @@ export const SUB_STATUS_LABELS: Record<string, Record<Lang, string>> = {
   EXPIRED: { ar: "منتهي", fr: "Expiré", en: "Expired" },
   SUSPENDED: { ar: "موقوف", fr: "Suspendu", en: "Suspended" },
   NONE: { ar: "بدون اشتراك", fr: "Aucun", en: "None" },
+  TRIAL: { ar: "تجربة مجانية", fr: "Essai gratuit", en: "Free trial" },
 };
 
 export const DICT: Record<

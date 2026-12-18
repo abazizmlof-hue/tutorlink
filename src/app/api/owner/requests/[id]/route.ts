@@ -4,7 +4,8 @@ import { requireOwner, AuthError } from "@/lib/auth";
 import { createNotification, notifyOwners } from "@/lib/notifications";
 import { applyRequestToProfile } from "@/lib/teacher-request";
 import { addDays, PLAN_DURATION_DAYS } from "@/lib/subscriptions";
-import { FREE_OFFER_TRIAL_DAYS } from "@/lib/free-offer";
+import { FREE_OFFER_TRIAL_DAYS, getTrialEndDate } from "@/lib/free-offer";
+import { isTeacherIpUsed, IP_USED_ERROR } from "@/lib/ip-guard";
 import { PaymentStatus, RequestStatus, SubscriptionStatus, UserRole } from "@prisma/client";
 
 export async function PATCH(
@@ -71,6 +72,15 @@ export async function PATCH(
     }
 
 
+    // One teacher account per IP: re-check before approval
+    if (
+      requestRecord.requestType === "NEW_TEACHER" &&
+      requestRecord.ip &&
+      (await isTeacherIpUsed(prisma, requestRecord.ip, requestRecord.userId))
+    ) {
+      return NextResponse.json({ error: IP_USED_ERROR }, { status: 409 });
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       await tx.teacherRequest.update({
         where: { id },
@@ -92,8 +102,10 @@ export async function PATCH(
         where: { userId: requestRecord.userId },
       });
 
+      // Free trial starts from the teacher's own registration date (25 days).
+      // Existing profiles keep the trialEndsAt they already have.
       const trialEndsAt = requestRecord.isFreeTrial
-        ? addDays(now, FREE_OFFER_TRIAL_DAYS)
+        ? teacherProfile?.trialEndsAt ?? getTrialEndDate(requestRecord.createdAt)
         : null;
 
       if (!teacherProfile) {
@@ -108,12 +120,18 @@ export async function PATCH(
             communeId: requestRecord.communeId,
             isSearchVisible: true,
             trialEndsAt,
+            ip: requestRecord.ip ?? null,
           },
         });
       } else {
+        const currentProfile = teacherProfile;
         teacherProfile = await tx.teacherProfile.update({
-          where: { id: teacherProfile.id },
-          data: { isSearchVisible: true, ...(trialEndsAt ? { trialEndsAt } : {}) },
+          where: { id: currentProfile.id },
+          data: {
+            isSearchVisible: true,
+            ...(trialEndsAt ? { trialEndsAt } : {}),
+            ...(!currentProfile.ip && requestRecord.ip ? { ip: requestRecord.ip } : {}),
+          },
         });
       }
 
@@ -190,7 +208,7 @@ export async function PATCH(
       titleFr: isRenewal ? "Abonnement enseignant renouvelé" : "Abonnement enseignant activé",
       titleEn: isRenewal ? "Teacher subscription renewed" : "Teacher subscription activated",
       bodyAr: requestRecord.isFreeTrial
-        ? `تم تفعيل التجربة المجانية للأستاذ ${requestRecord.fullName} لمدة ${FREE_OFFER_TRIAL_DAYS} يوم حتى ${result.teacherProfile.trialEndsAt?.toLocaleDateString("ar-DZ")}.`
+        ? `تم تفعيل التجربة المجانية للأستاذ ${requestRecord.fullName} لمدة ${FREE_OFFER_TRIAL_DAYS} يوم من ${requestRecord.createdAt.toLocaleDateString("ar-DZ")} حتى ${result.teacherProfile.trialEndsAt?.toLocaleDateString("ar-DZ")}.`
         : `${isRenewal ? "جدّد" : "فعّل"} الأستاذ ${requestRecord.fullName} اشتراكه حتى ${result.subscription?.endDate.toLocaleDateString("ar-DZ")}.`,
       bodyFr: requestRecord.isFreeTrial
         ? `Essai gratuit de ${FREE_OFFER_TRIAL_DAYS} jours activé pour ${requestRecord.fullName}.`

@@ -16,6 +16,12 @@ interface DashboardResponse {
       planType: string;
       endDate: string;
     } | null;
+    trial?: {
+      startDate: string;
+      endDate: string;
+      daysRemaining: number;
+      active: boolean;
+    } | null;
   };
   stats: {
     profileViews: number;
@@ -72,9 +78,11 @@ export default function TeacherOverviewPage() {
               {SUB_STATUS_LABELS[data?.subscriptionSummary.status || "NONE"]?.[lang]}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              {data?.subscriptionSummary.subscription
-                ? `${data.subscriptionSummary.subscription.planType === "YEARLY" ? (lang === "ar" ? "سنوي" : "Yearly") : lang === "ar" ? "شهري" : "Monthly"} • ${data.subscriptionSummary.daysRemaining} ${lang === "ar" ? "يوم متبقي" : "days left"}`
-                : "-"}
+              {data?.subscriptionSummary.status === "TRIAL" && data.subscriptionSummary.trial
+                ? `${lang === "ar" ? "من" : "From"} ${new Date(data.subscriptionSummary.trial.startDate).toLocaleDateString()} ${lang === "ar" ? "إلى" : "to"} ${new Date(data.subscriptionSummary.trial.endDate).toLocaleDateString()} • ${data.subscriptionSummary.trial.daysRemaining} ${lang === "ar" ? "يوم متبقي" : "days left"}`
+                : data?.subscriptionSummary.subscription
+                  ? `${data.subscriptionSummary.subscription.planType === "YEARLY" ? (lang === "ar" ? "سنوي" : "Yearly") : lang === "ar" ? "شهري" : "Monthly"} • ${data.subscriptionSummary.daysRemaining} ${lang === "ar" ? "يوم متبقي" : "days left"}`
+                  : "-"}
             </p>
           </div>
 

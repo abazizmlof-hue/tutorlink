@@ -11,9 +11,10 @@ import { compressImage } from "@/lib/image-compress";
 import { isSubjectAllowedForLevel } from "@/lib/subject-levels";
 import {
   FREE_OFFER_END_DATE,
-  FREE_OFFER_START_DATE,
   FREE_OFFER_TRIAL_DAYS,
+  getDaysLeftUntil,
   getFreeOfferDaysLeft,
+  getTrialEndDate,
   isFreeOfferActive,
 } from "@/lib/free-offer";
 import {
@@ -52,7 +53,13 @@ interface MyRequest {
 export default function JoinTeacherPage() {
   const { lang, user, notifySuccess, notifyError } = useApp();
   const [selectedPlan, setSelectedPlan] = useState<"MONTHLY" | "YEARLY" | "FREE" | null>(null);
-  const [offer, setOffer] = useState({ active: false, daysLeft: 0 });
+  const [offer, setOffer] = useState({
+    active: false,
+    daysLeft: 0,
+    trialStart: "",
+    trialEnd: "",
+    trialDaysLeft: 0,
+  });
   const [settings, setSettings] = useState<SettingsInfo | null>(null);
   const [wilayas, setWilayas] = useState<MetaWilaya[]>([]);
   const [subjects, setSubjects] = useState<MetaSubject[]>([]);
@@ -98,7 +105,14 @@ export default function JoinTeacherPage() {
   useEffect(() => {
     const now = new Date();
     const active = isFreeOfferActive(now);
-    setOffer({ active, daysLeft: getFreeOfferDaysLeft(now) });
+    const trialEnd = getTrialEndDate(now);
+    setOffer({
+      active,
+      daysLeft: getFreeOfferDaysLeft(now),
+      trialStart: now.toISOString(),
+      trialEnd: trialEnd.toISOString(),
+      trialDaysLeft: getDaysLeftUntil(trialEnd, now),
+    });
     if (active && new URLSearchParams(window.location.search).get("free") === "1") {
       setSelectedPlan("FREE");
     }
@@ -324,8 +338,8 @@ export default function JoinTeacherPage() {
             </h2>
             <p className="text-sm text-emerald-900 max-w-xl mx-auto">
               {lang === "ar"
-                ? `تجربة مجانية لمدة ${FREE_OFFER_TRIAL_DAYS} يوم كاملة بدون أي دفع. بعد انتهاء التجربة يختفي ملفك تلقائياً ما لم تشترك.`
-                : `Free ${FREE_OFFER_TRIAL_DAYS}-day trial with no payment. Your profile hides automatically after the trial unless you subscribe.`}
+                ? `تجربة مجانية لمدة ${FREE_OFFER_TRIAL_DAYS} يوم كاملة بدون أي دفع، تبدأ من تاريخ تسجيلك. بعد انتهاء التجربة يختفي ملفك تلقائياً ما لم تشترك.`
+                : `Free ${FREE_OFFER_TRIAL_DAYS}-day trial with no payment, starting from your registration date. Your profile hides automatically after the trial unless you subscribe.`}
             </p>
             <button
               type="button"
@@ -347,16 +361,21 @@ export default function JoinTeacherPage() {
             </button>
             <p className="text-xs font-bold text-emerald-800">
               {lang === "ar"
-                ? `بداية العرض: ${FREE_OFFER_START_DATE} · نهاية العرض: ${FREE_OFFER_END_DATE}`
-                : `Offer start: ${FREE_OFFER_START_DATE} · Offer end: ${FREE_OFFER_END_DATE}`}
+                ? `بداية التجربة: ${new Date(offer.trialStart).toLocaleDateString()} · نهاية التجربة: ${new Date(offer.trialEnd).toLocaleDateString()} · المدة: ${FREE_OFFER_TRIAL_DAYS} يوم`
+                : `Trial start: ${new Date(offer.trialStart).toLocaleDateString()} · Trial end: ${new Date(offer.trialEnd).toLocaleDateString()} · ${FREE_OFFER_TRIAL_DAYS} days`}
+            </p>
+            <p className="text-xs font-bold text-emerald-700">
+              {lang === "ar"
+                ? `العرض متاح حتى ${FREE_OFFER_END_DATE} · باقي ${offer.daysLeft} يوم`
+                : `Offer available until ${FREE_OFFER_END_DATE} · ${offer.daysLeft} days left`}
             </p>
             {selectedPlan === "FREE" && (
               <p className="inline-block rounded-xl bg-amber-100 border border-amber-300 px-4 py-2 text-sm font-extrabold text-amber-900">
                 {lang === "ar"
-                  ? `باقي ${offer.daysLeft} يوم على نهاية العرض`
+                  ? `باقي ${offer.trialDaysLeft} يوم على نهاية التجربة المجانية`
                   : lang === "fr"
-                    ? `${offer.daysLeft} jours restants avant la fin de l'offre`
-                    : `${offer.daysLeft} days left in the offer`}
+                    ? `${offer.trialDaysLeft} jours restants avant la fin de l'essai gratuit`
+                    : `${offer.trialDaysLeft} days left in the free trial`}
               </p>
             )}
           </div>
@@ -499,13 +518,13 @@ export default function JoinTeacherPage() {
                 <p className="font-bold flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4" />
                   {lang === "ar"
-                    ? `باقي ${offer.daysLeft} يوم على نهاية العرض`
-                    : `${offer.daysLeft} days left in the offer`}
+                    ? `باقي ${offer.trialDaysLeft} يوم على نهاية التجربة المجانية`
+                    : `${offer.trialDaysLeft} days left in the free trial`}
                 </p>
                 <p>
                   {lang === "ar"
-                    ? `لا حاجة لوصل الدفع. بعد موافقة الإدارة تحصل على ${FREE_OFFER_TRIAL_DAYS} يوم تجربة مجانية، ثم يختفي ملفك تلقائياً ما لم تشترك.`
-                    : `No payment receipt needed. After owner approval you get a ${FREE_OFFER_TRIAL_DAYS}-day free trial, then your profile hides automatically unless you subscribe.`}
+                    ? `لا حاجة لوصل الدفع. تبدأ تجربتك المجانية (${FREE_OFFER_TRIAL_DAYS} يوم) من تاريخ تسجيلك (${new Date(offer.trialStart).toLocaleDateString()}) وتنتهي في ${new Date(offer.trialEnd).toLocaleDateString()}، ثم يختفي ملفك تلقائياً ما لم تشترك.`
+                    : `No payment receipt needed. Your ${FREE_OFFER_TRIAL_DAYS}-day free trial starts on your registration date (${new Date(offer.trialStart).toLocaleDateString()}) and ends on ${new Date(offer.trialEnd).toLocaleDateString()}, then your profile hides automatically unless you subscribe.`}
                 </p>
               </div>
             ) : (

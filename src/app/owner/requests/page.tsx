@@ -18,6 +18,7 @@ interface TeacherReqItem {
   paymentProofUrl?: string | null;
   paymentNote: string;
   isFreeTrial?: boolean;
+  ip?: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
   ownerNote: string;
   createdAt: string;
@@ -173,6 +174,22 @@ export default function OwnerRequestsPage() {
               <p><strong>{lang === "ar" ? "الموقع:" : "Location:"}</strong> {selected.wilaya?.nameAr} - {selected.commune?.nameAr}</p>
               <p><strong>{lang === "ar" ? "المواد:" : "Subjects:"}</strong> {selected.subjectsSummary}</p>
               <p><strong>{lang === "ar" ? "الخطة والمبلغ:" : "Plan:"}</strong> {selected.isFreeTrial ? (lang === "ar" ? `تجربة مجانية ${25} يوم ($0)` : `Free 25-day trial ($0)`) : `${selected.planType} ($${selected.amount})`}</p>
+              {selected.isFreeTrial && (() => {
+                const start = new Date(selected.createdAt);
+                const end = new Date(start.getTime() + 25 * 24 * 60 * 60 * 1000);
+                const daysLeft = Math.max(0, Math.ceil((end.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+                return (
+                  <p>
+                    <strong>{lang === "ar" ? "التجربة المجانية:" : "Free trial:"}</strong>{" "}
+                    {lang === "ar"
+                      ? `من ${start.toLocaleDateString()} إلى ${end.toLocaleDateString()} · باقي ${daysLeft} يوم`
+                      : `${start.toLocaleDateString()} to ${end.toLocaleDateString()} · ${daysLeft} days left`}
+                  </p>
+                );
+              })()}
+              {selected.ip && (
+                <p><strong>{lang === "ar" ? "الـ IP:" : "IP:"}</strong> <span dir="ltr">{selected.ip}</span></p>
+              )}
               <p><strong>{lang === "ar" ? "وسيلة الدفع:" : "Method:"}</strong> {selected.paymentMethod} {selected.payment?.referenceCode ? `(${selected.payment.referenceCode})` : ""}</p>
               {selected.paymentNote && <p><strong>{lang === "ar" ? "ملاحظة الدفع:" : "Note:"}</strong> {selected.paymentNote}</p>}
               {selected.paymentProofUrl && (
